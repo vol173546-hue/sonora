@@ -124,7 +124,7 @@ export function AppShell({ self, children }: { self: SelfJSON; children: React.R
       </aside>
 
       {/* ===== Grande vitre de contenu ===== */}
-      <div className="min-h-screen p-3 md:py-6 md:pl-24 md:pr-6">
+      <div className="min-h-screen p-3 md:py-6 md:pl-24 md:pr-6 pb-40 md:pb-32">
         <div className="panel max-w-6xl mx-auto min-h-[calc(100vh-1.5rem)] md:min-h-[calc(100vh-3rem)] flex flex-col">
           {/* En-tête de la vitre */}
           <header className="flex items-center gap-2 px-4 md:px-7 pt-5 pb-4">

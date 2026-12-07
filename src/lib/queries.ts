@@ -94,7 +94,8 @@ export function playlistToJSON(p: any, viewer: SessionUser | null): PlaylistJSON
     name: p.name,
     description: p.description || '',
     visibility: p.visibility,
-    shareSlug: p.share_slug || null,
+    // Le slug de partage n'a de sens que pour une playlist visible du demandeur.
+    shareSlug: (viewer?.id === p.user_id || p.visibility !== 'private') ? (p.share_slug || null) : null,
     trackCount: p.track_count || 0,
     totalDuration: p.total_duration || 0,
     createdAt: p.created_at,

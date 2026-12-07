@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
 
     // Derniers comptes créés.
     const recentUsers = db
-      .prepare('SELECT username, display_name, avatar_path, created_at FROM users ORDER BY created_at DESC LIMIT 5')
+      .prepare('SELECT username, display_name, created_at FROM users ORDER BY created_at DESC LIMIT 5')
       .all() as any[];
 
     // Dernières erreurs.

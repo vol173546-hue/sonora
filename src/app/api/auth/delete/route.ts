@@ -32,6 +32,9 @@ export async function POST(req: NextRequest) {
     const playlists = db.prepare('SELECT cover_path FROM playlists WHERE user_id = ?').all(user.id) as any[];
     for (const p of playlists) deleteQuiet(p.cover_path);
     deleteQuiet(user.avatarPath);
+    // Bannière de profil (sélectionnée depuis self.cover_path)
+    const extra = db.prepare('SELECT cover_path FROM users WHERE id = ?').get(user.id) as any;
+    if (extra?.cover_path) deleteQuiet(extra.cover_path);
 
     db.prepare('DELETE FROM users WHERE id = ?').run(user.id); // cascades SQL
     return json({ ok: true });

@@ -23,7 +23,7 @@ interface Stats {
   uploadsPerDay: { day: string; count: number }[];
   playsPerDay: { day: string; count: number }[];
   storageByUser: { username: string; display_name: string; bytes: number; tracks: number }[];
-  recentUsers: { username: string; display_name: string; avatar_path: string | null; created_at: number }[];
+  recentUsers: { username: string; display_name: string; created_at: number }[];
   recentErrors: { level: string; message: string; created_at: number }[];
 }
 interface AdminUser {
@@ -161,7 +161,7 @@ function Overview() {
             <div className="flex flex-col divide-y divide-line">
               {stats.recentUsers.map((u) => (
                 <div key={u.username} className="flex items-center gap-3 py-2 text-sm">
-                  <Avatar src={u.avatar_path ? `/api/users/${u.username}/avatar` : null} name={u.display_name || u.username} size={26} />
+                  <Avatar src={`/api/users/${u.username}/avatar`} name={u.display_name || u.username} size={26} />
                   <span className="flex-1 truncate">{u.display_name || u.username} <span className="text-muted">@{u.username}</span></span>
                   <span className="text-xs text-muted">{fmtDate(u.created_at)}</span>
                 </div>

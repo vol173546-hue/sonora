@@ -37,9 +37,13 @@ export async function POST(req: NextRequest, { params }: Params) {
 
 export async function GET(req: NextRequest, { params }: Params) {
   try {
+    // La pochette d'une playlist privée ne se sert qu'à son propriétaire ;
+    // les playlists partagées (public/link) restent visibles aux connectés.
+    const user = requireUser(req);
     const { id } = await params;
-    const p = db.prepare('SELECT cover_path FROM playlists WHERE id = ?').get(id) as any;
+    const p = db.prepare('SELECT cover_path, user_id, visibility FROM playlists WHERE id = ?').get(id) as any;
     if (!p || !p.cover_path) return new Response('Not found', { status: 404 });
+    if (p.user_id !== user.id && p.visibility === 'private') return new Response('Not found', { status: 404 });
     const mime = p.cover_path.endsWith('.png') ? 'image/png' : p.cover_path.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
     return serveFile(p.cover_path, mime, req.headers.get('range'), 300);
   } catch (e) {

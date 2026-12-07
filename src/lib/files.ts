@@ -89,8 +89,20 @@ export function serveFile(rel: string, mime: string, rangeHeader: string | null,
   if (rangeHeader) {
     const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
     if (m) {
-      let start = m[1] ? parseInt(m[1], 10) : 0;
-      let end = m[2] ? parseInt(m[2], 10) : size - 1;
+      let start: number;
+      let end: number;
+      if (!m[1] && m[2]) {
+        // Suffixe « bytes=-N » : les N derniers octets.
+        const suffix = parseInt(m[2], 10);
+        if (Number.isNaN(suffix) || suffix <= 0) {
+          return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+        }
+        start = Math.max(0, size - suffix);
+        end = size - 1;
+      } else {
+        start = m[1] ? parseInt(m[1], 10) : 0;
+        end = m[2] ? parseInt(m[2], 10) : size - 1;
+      }
       if (Number.isNaN(start) || start < 0) start = 0;
       if (Number.isNaN(end) || end >= size) end = size - 1;
       if (start > end || start >= size) {

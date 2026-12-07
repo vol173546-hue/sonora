@@ -10,6 +10,9 @@ export async function GET(req: NextRequest, { params }: Params) {
   try {
     const viewer = requireUser(req);
     const { id } = await params;
+    // Comme au POST : la publication doit exister et ne pas être masquée.
+    const post = db.prepare('SELECT id FROM posts WHERE id = ? AND hidden = 0').get(id);
+    if (!post) throw new ApiError('Publication introuvable.', 404, 'not_found');
     const { limit, offset } = pageParams(new URL(req.url));
     const rows = db
       .prepare(

@@ -63,6 +63,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const body = z.object({ orderedIds: z.array(z.string()).min(1).max(2000) }).safeParse(await req.json());
     if (!body.success) return fail('orderedIds requis.', 400, 'validation');
 
+    // La liste doit couvrir exactement les morceaux de la playlist,
+    // sinon les positions deviendraient incohérentes (doublons/trous).
+    const currentIds = (db.prepare('SELECT track_id FROM playlist_tracks WHERE playlist_id = ?').all(id) as any[]).map((r) => r.track_id);
+    const wanted = new Set(body.data.orderedIds);
+    if (wanted.size !== body.data.orderedIds.length || currentIds.length !== body.data.orderedIds.length || !currentIds.every((tid) => wanted.has(tid))) {
+      return fail('La liste ne correspond pas aux morceaux de la playlist.', 400, 'bad_order');
+    }
+
     const update = db.prepare('UPDATE playlist_tracks SET position = ? WHERE playlist_id = ? AND track_id = ?');
     db.transaction(() => {
       body.data.orderedIds.forEach((tid, i) => update.run(i + 1, id, tid));

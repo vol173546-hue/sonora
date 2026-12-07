@@ -225,10 +225,10 @@ async function main() {
   r = await other.req('GET', '/api/admin/stats');
   ok('admin refusé pour un utilisateur normal (403)', r.status === 403);
 
-  /* ===== 8. Admin (compte seedé) ===== */
+  /* ===== 8. Admin (compte réel — SMOKE_ADMIN/SMOKE_ADMIN_PASS, sinon sauté) ===== */
   console.log('\nAdministration');
   const admin = client('admin');
-  r = await admin.req('POST', '/api/auth/login', { identifier: 'admin', password: 'demo1234' });
+  r = await admin.req('POST', '/api/auth/login', { identifier: process.env.SMOKE_ADMIN || 'admin', password: process.env.SMOKE_ADMIN_PASS || 'demo1234' });
   if (r.status === 200) {
     r = await admin.req('GET', '/api/admin/stats');
     ok('statistiques admin', r.status === 200 && typeof r.data?.users === 'number');
@@ -241,7 +241,7 @@ async function main() {
     r = await admin.req('GET', '/api/admin/settings');
     ok('paramètres', r.status === 200 && !!r.data?.maxUploadMb);
   } else {
-    console.log('  ℹ️  Compte admin non seedé — lancez « npm run seed » pour tester l’admin.');
+    console.log('  ℹ️  Connexion admin impossible — définissez SMOKE_ADMIN et SMOKE_ADMIN_PASS pour tester l\u2019admin.');
   }
 
   /* ===== Résumé ===== */

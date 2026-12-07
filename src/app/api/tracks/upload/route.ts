@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { checkOrigin, errorResponse, json, fail, requireUser, ApiError } from '@/lib/api';
 import { importAudioBuffer } from '@/lib/import';
 import { AUDIO_EXT_MIME } from '@/lib/config';
+import { getSettings } from '@/lib/settings';
 import path from 'node:path';
 
 const MAX_FILES_PER_REQUEST = 30;
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
     if (files.length === 0) return fail('Aucun fichier reçu.', 400, 'no_file');
     if (files.length > MAX_FILES_PER_REQUEST) return fail(`${MAX_FILES_PER_REQUEST} fichiers maximum par lot.`, 400, 'too_many');
 
+    const maxBytes = getSettings().maxUploadBytes();
     const imported: any[] = [];
     const errors: any[] = [];
 
@@ -28,6 +30,14 @@ export async function POST(req: NextRequest) {
             `Format non pris en charge (${ext || 'inconnu'}). Formats acceptés : MP3, FLAC, WAV, OGG, M4A, AAC.`,
             415,
             'bad_format'
+          );
+        }
+        // Rejet avant lecture en mémoire : évite de charger un fichier énorme en RAM.
+        if (file.size > maxBytes) {
+          throw new ApiError(
+            `Fichier trop lourd (${getSettings().maxUploadMb()} Mo maximum).`,
+            413,
+            'too_large'
           );
         }
         const track = await importAudioBuffer({

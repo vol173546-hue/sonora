@@ -11,6 +11,12 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url);
     const q = (url.searchParams.get('q') || '').trim();
     const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+    const total = (db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM users u
+         WHERE (u.username LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR u.display_name LIKE ? ESCAPE '\\')`
+      )
+      .get(like, like, like) as any).c;
     const rows = db
       .prepare(
         `SELECT u.id, u.username, u.email, u.display_name, u.role, u.suspended_at, u.created_at, u.telegram_username,
@@ -19,10 +25,11 @@ export async function GET(req: NextRequest) {
                 (SELECT COUNT(*) FROM playlists p WHERE p.user_id = u.id) AS playlists_count
          FROM users u
          WHERE (u.username LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR u.display_name LIKE ? ESCAPE '\\')
-         ORDER BY u.created_at ASC LIMIT 200`
+         ORDER BY u.created_at ASC LIMIT 1000`
       )
       .all(like, like, like) as any[];
     return json({
+      total,
       items: rows.map((u) => ({
         id: u.id,
         username: u.username,

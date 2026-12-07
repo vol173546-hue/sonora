@@ -20,7 +20,8 @@ export async function POST(req: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const rel = writeAvatarFile(user.id, buffer, ext);
-    deleteQuiet(user.avatarPath);
+    // Ne supprime l'ancien fichier que s'il diffère (sinon on effacerait le nouveau).
+    if (user.avatarPath && user.avatarPath !== rel) deleteQuiet(user.avatarPath);
     db.prepare('UPDATE users SET avatar_path = ?, updated_at = ? WHERE id = ?').run(rel, Date.now(), user.id);
     return json({ ok: true, avatarUrl: `/api/auth/avatar?v=${Date.now()}` });
   } catch (e) {

@@ -2,7 +2,9 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { checkOrigin, errorResponse, json, fail, requireUser } from '@/lib/api';
 import { verifyPassword, hashPassword } from '@/lib/password';
+import { createSession } from '@/lib/session';
 import { db } from '@/db';
+import { setSessionCookie } from '@/lib/cookies';
 
 const Body = z.object({
   currentPassword: z.string().min(1),
@@ -23,9 +25,10 @@ export async function POST(req: NextRequest) {
     db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(
       await hashPassword(body.data.newPassword), Date.now(), user.id
     );
-    // Invalide les autres sessions (celle-ci reste active).
-    db.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != (SELECT token_hash FROM sessions WHERE user_id = ? LIMIT 1)").run(user.id, user.id);
-    return json({ ok: true });
+    // Invalide TOUTES les sessions puis recrée celle-ci : déterministe, sans ambiguïté.
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    const { token } = createSession(user.id, req.headers.get('user-agent') || '');
+    return setSessionCookie(json({ ok: true }), token);
   } catch (e) {
     return errorResponse(e);
   }

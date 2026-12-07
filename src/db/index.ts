@@ -26,3 +26,18 @@ function createDb(): Database.Database {
 // Cache global pour éviter plusieurs instances sous HMR Next.js.
 const g = globalThis as unknown as { __sonoraDb?: Database.Database };
 export const db: Database.Database = g.__sonoraDb ?? (g.__sonoraDb = createDb());
+
+// Purge des sessions expirées au démarrage du process (et une fois par jour).
+const purge = () => {
+  try {
+    db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+  } catch {
+    /* la table n'existe peut-être pas encore (première migration) */
+  }
+};
+purge();
+const gPurge = globalThis as unknown as { __sonoraPurgeTimer?: NodeJS.Timeout };
+if (!gPurge.__sonoraPurgeTimer) {
+  gPurge.__sonoraPurgeTimer = setInterval(purge, 24 * 3600 * 1000);
+  gPurge.__sonoraPurgeTimer.unref?.();
+}

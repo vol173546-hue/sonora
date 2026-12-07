@@ -26,7 +26,7 @@ function extFromFormat(fmt: string | undefined, filename: string): string {
     case 'ogg': return 'ogg';
     case 'aac': return 'aac';
     case 'mp4': case 'm4a': case 'alac': return 'm4a';
-    default: return ext || 'mp3';
+    default: return 'mp3'; // extension inconnue ou non audio : on ne la recopie jamais sur le disque
   }
 }
 

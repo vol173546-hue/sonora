@@ -83,10 +83,6 @@ export async function importAudioBuffer(opts: ImportOptions): Promise<ImportedTr
   const settings = getSettings();
   const { userId, buffer, originalName, source = 'upload', fallback, telegramFileId } = opts;
 
-  if (!AUDIO_EXT_MIME[path.extname(originalName).toLowerCase()] && !opts.skipDuplicateCheck) {
-    // extension inconnue : on tente quand même l'analyse (métadonnées feront foi)
-  }
-
   // 1. Quota
   const limit = getStorageLimitBytes(userId, (db.prepare('SELECT storage_limit_bytes FROM users WHERE id = ?').get(userId) as any)?.storage_limit_bytes ?? null);
   const used = getStorageUsedBytes(userId);

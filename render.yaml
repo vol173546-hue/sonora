@@ -1,31 +1,24 @@
 # Blueprint Render — déploiement SONORA en un clic.
 # Nouveau → Blueprint → choisir ce dépôt : tout est préconfiguré.
 #
-# ⚠️ Le disque persistant (base SQLite + fichiers audio) nécessite le plan
-# Starter ($7/mois). En plan Free, l'app fonctionne mais les données sont
-# effacées à chaque redémarrage/redéploiement.
+# Plan actuel : FREE (sans disque). ⚠️ Les données (comptes, musiques) sont
+# effacées à chaque redémarrage/redéploiement. Pour la persistance, passez au
+# plan Starter ($7/mois) et décommentez le bloc « disk » à la fin du fichier.
 
 services:
   - type: web
     name: sonora
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt    # le plus proche de la France ; modifiable
     branch: main
-    buildCommand: npm install && npm run build
+    buildCommand: npm install && node scripts/gen-icons.mjs && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: "20"
-      # Données persistantes (SQLite + audio + pochettes) sur le disque Render
-      - key: SONORA_DATA_DIR
-        value: /var/data/sonora
-      # URL publique — à renseigner après le premier déploiement
-      # (ex. https://sonora-xxxx.onrender.com) puis redéployer
-      - key: APP_URL
-        sync: false
       # Telegram — vos valeurs du .env local
       - key: TELEGRAM_BOT_TOKEN
         sync: false
@@ -36,8 +29,14 @@ services:
       # Secret anti-falsification du webhook (généré automatiquement)
       - key: TELEGRAM_WEBHOOK_SECRET
         generateValue: true
+      # URL publique — à renseigner après le premier déploiement
+      # (ex. https://sonora-xxxx.onrender.com) puis redéployer
+      - key: APP_URL
+        sync: false
 
-    disk:
-      name: sonora-data
-      mountPath: /var/data/sonora
-      sizeGB: 1
+# Pour garder vos données (plan Starter requis) : décommentez ces lignes
+# et passez plan: free → starter ci-dessus.
+#    disk:
+#      name: sonora-data
+#      mountPath: /var/data/sonora
+#      sizeGB: 1

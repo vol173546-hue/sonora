@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, AlertTriangle, KeyRound, Send, Trash2, Sun, Moon, ImageIcon } from 'lucide-react';
+import { Save, AlertTriangle, KeyRound, Send, Trash2, Sun, Moon, ImageIcon, Download, Smartphone, CheckCircle2 } from 'lucide-react';
 import { apiPatch, apiPostForm, apiPost, apiDelete } from '@/lib/fetcher';
 import { Spinner, Avatar, Modal } from '@/components/ui';
 import { TelegramFlow } from '@/components/telegram/flow';
 import { useSession } from '@/hooks/use-session';
+import { canInstall, initInstallCapture, isStandalone, promptInstall, subscribeInstall } from '@/lib/pwa';
 import { toast } from '@/stores/toast';
 import { fmtBytes } from '@/lib/format';
 
@@ -30,6 +31,24 @@ export default function SettingsPage() {
     setDark(next);
     document.documentElement.classList.toggle('dark', next);
     try { localStorage.setItem('sonora-theme', next ? 'dark' : 'light'); } catch { /* ignore */ }
+  };
+
+  // Installation de l'application (PWA)
+  const [installed, setInstalled] = useState(false);
+  const [installable, setInstallable] = useState(false);
+  useEffect(() => {
+    initInstallCapture();
+    setInstalled(isStandalone());
+    const unsub = subscribeInstall((ok) => setInstallable(ok));
+    setInstallable(canInstall());
+    return unsub;
+  }, []);
+  const installApp = async () => {
+    const outcome = await promptInstall();
+    if (outcome === 'accepted') {
+      setInstalled(true);
+      setInstallable(false);
+    }
   };
 
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -195,7 +214,7 @@ export default function SettingsPage() {
       <section className="card p-5">
         <h2 className="font-display font-semibold mb-4 flex items-center gap-2">{dark ? <Moon size={17} /> : <Sun size={17} />} Apparence</h2>
         <p className="text-sm text-muted mb-3">Choisissez le thème de l'application.</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button className={`btn btn-sm ${dark ? 'btn-ghost' : 'btn-accent'}`} onClick={() => setTheme(false)} aria-pressed={!dark}>
             <Sun size={15} /> Clair
           </button>
@@ -203,6 +222,31 @@ export default function SettingsPage() {
             <Moon size={15} /> Sombre
           </button>
         </div>
+      </section>
+
+      {/* Application (installation PWA) */}
+      <section className="card p-5">
+        <h2 className="font-display font-semibold mb-4 flex items-center gap-2"><Smartphone size={17} /> Application</h2>
+        {installed ? (
+          <p className="text-sm text-muted flex items-center gap-2">
+            <CheckCircle2 size={16} className="text-accent" /> SONORA est installée sur cet appareil.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted">
+              Ajoutez SONORA à votre écran d'accueil pour l'ouvrir en un geste, plein écran, comme une vraie application.
+            </p>
+            {installable ? (
+              <button className="btn btn-accent self-start" onClick={installApp}>
+                <Download size={15} /> Installer l'application
+              </button>
+            ) : (
+              <p className="text-xs text-muted">
+                Installation manuelle : ouvrez le menu de votre navigateur, puis <strong>Ajouter à l'écran d'accueil</strong> (Android / Chrome) ou <strong>Sur l'écran d'accueil</strong> (iOS / Safari).
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Mot de passe */}

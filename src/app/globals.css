@@ -273,6 +273,9 @@ body::before {
 @keyframes spinSlow { to { transform: rotate(360deg); } }
 
 .anim-fade-up { animation: fadeUp 0.35s ease both; }
+
+/* Carte d'installation PWA : glisse depuis le bas. */
+.animate-slide-up { animation: slideUpBig 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .anim-fade { animation: fadeIn 0.25s ease both; }
 .anim-sheet { animation: slideUpBig 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 

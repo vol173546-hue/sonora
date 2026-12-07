@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
     "telegram:poll": "tsx scripts/telegram-poll.ts",
+    "telegram:bridge": "tsx scripts/telegram-bridge.ts",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "next": "^15.3.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "telegram": "^2.26.22",
     "zod": "^3.25.67",
     "zustand": "^5.0.5"
   },

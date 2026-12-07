@@ -1,0 +1,132 @@
+/**
+ * Pont Telegram automatique — transfère au bot SONORA les fichiers audio
+ * reçus de votre bot de recherche, via VOTRE compte Telegram.
+ *
+ * Fonctionnement :
+ *   1. Connexion unique de votre compte (code envoyé par Telegram, session sauvegardée).
+ *   2. Chaque MP3/audio reçu de la source surveillée est transféré au bot SONORA.
+ *   3. Le bot SONORA l'importe alors automatiquement dans votre bibliothèque.
+ *
+ * Configuration (.env) :
+ *   TELEGRAM_BRIDGE_API_ID   — my.telegram.org → API development tools
+ *   TELEGRAM_BRIDGE_API_HASH — idem
+ *   TELEGRAM_BRIDGE_PHONE    — votre numéro au format international (+33…)
+ *   TELEGRAM_BRIDGE_FROM     — bot source à surveiller (vide = tous les audios privés reçus)
+ *
+ * Usage : npm run telegram:bridge  (laisser tourner)
+ */
+import './env';
+import path from 'node:path';
+import fs from 'node:fs';
+import readline from 'node:readline/promises';
+import { TelegramClient } from 'telegram';
+import { StringSession } from 'telegram/sessions';
+import { NewMessage } from 'telegram/events';
+import { DATA_DIR, TELEGRAM_BOT_USERNAME } from '../src/lib/config';
+
+const SESSION_FILE = path.join(DATA_DIR, 'telegram-bridge.session');
+
+const apiId = Number(process.env.TELEGRAM_BRIDGE_API_ID || '');
+const apiHash = process.env.TELEGRAM_BRIDGE_API_HASH || '';
+const phone = (process.env.TELEGRAM_BRIDGE_PHONE || '').trim();
+const fromUsername = (process.env.TELEGRAM_BRIDGE_FROM || '').replace(/^@/, '').trim();
+const destUsername = (TELEGRAM_BOT_USERNAME || '').replace(/^@/, '').trim();
+
+function fail(message: string): never {
+  console.error(`❌ ${message}`);
+  process.exit(1);
+}
+
+if (!Number.isFinite(apiId) || apiId <= 0 || !apiHash) {
+  fail('Renseignez TELEGRAM_BRIDGE_API_ID et TELEGRAM_BRIDGE_API_HASH dans .env (gratuit sur my.telegram.org → API development tools).');
+}
+if (!destUsername) {
+  fail('TELEGRAM_BOT_USERNAME (le bot SONORA) est absent du .env.');
+}
+
+async function main(): Promise<void> {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const saved = fs.existsSync(SESSION_FILE) ? fs.readFileSync(SESSION_FILE, 'utf8').trim() : '';
+  const client = new TelegramClient(new StringSession(saved), apiId, apiHash, {
+    connectionRetries: 5,
+  });
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+
+  await client.start({
+    phoneNumber: async () => (phone || (await rl.question('Votre numéro de téléphone (format international, ex. +33612345678) : '))),
+    phoneCode: async () => await rl.question('Code reçu sur Telegram : '),
+    password: async () => await rl.question('Mot de passe 2FA (laisser vide si aucun) : '),
+    onError: (err) => console.error('Erreur de connexion :', err instanceof Error ? err.message : err),
+  });
+
+  rl.close();
+  fs.writeFileSync(SESSION_FILE, client.session.save() as unknown as string, 'utf8');
+
+  const me: any = await client.getMe();
+  const dest: any = await client.getEntity(destUsername);
+  let source: any = null;
+  if (fromUsername) {
+    try {
+      source = await client.getEntity(fromUsername);
+    } catch {
+      fail(`Impossible de trouver « @${fromUsername} » : vérifiez l'identifiant du bot source (ou videz TELEGRAM_BRIDGE_FROM).`);
+    }
+  }
+  const selfId = BigInt(me.id.toString());
+  const destId = BigInt(dest.id.toString());
+  const sourceId = source ? BigInt(source.id.toString()) : null;
+
+  console.log(`✅ Connecté en tant que ${me.firstName ?? ''}${me.username ? ` (@${me.username})` : ''}`);
+  console.log(
+    source
+      ? `📡 Pont actif : @${fromUsername} → @${destUsername} (bot SONORA).`
+      : `📡 Pont actif : tous les fichiers audio privés reçus (sauf le bot SONORA) → @${destUsername}.`
+  );
+  console.log('   Laissez cette fenêtre ouverte. Ctrl+C pour arrêter.');
+
+  client.addEventHandler(async (update: any) => {
+    try {
+      const msg = update?.message;
+      if (!msg || !msg.senderId) return;
+      const senderId = BigInt(msg.senderId.toString());
+      if (senderId === selfId || senderId === destId) return; // jamais nos propres messages ni l'écho du bot SONORA
+      if (sourceId && senderId !== sourceId) return;
+
+      const doc: any = msg.document;
+      const isAudio =
+        !!msg.audio ||
+        !!msg.voice ||
+        (doc && ((doc.mimeType || '').startsWith('audio/') || /\.(mp3|flac|wav|ogg|oga|opus|m4a|aac)$/i.test(doc.fileName || '')));
+      if (!isAudio) return;
+
+      const name: string = doc?.fileName || msg.audio?.title || 'audio';
+      await client.forwardMessages(dest, { messages: [msg.id], fromPeer: msg.peerId });
+      console.log(`🎵 ${new Date().toLocaleTimeString('fr-FR')} — transféré au bot SONORA : ${name}`);
+    } catch (e: any) {
+      console.error('Erreur de transfert :', e?.message ?? e);
+    }
+  }, new NewMessage({}));
+
+  // Maintient la connexion active jusqu'à Ctrl+C
+  const stop = async () => {
+    console.log('\nArrêt du pont…');
+    try {
+      await client.disconnect();
+    } catch {
+      /* ignoré */
+    }
+    process.exit(0);
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  await new Promise(() => {
+    /* le client GramJS garde la connexion via ses propres sockets */
+    setInterval(() => {}, 1 << 30);
+  });
+}
+
+main().catch((e) => {
+  console.error('Le pont s\'est arrêté :', e instanceof Error ? e.message : e);
+  process.exit(1);
+});

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Flame, ListMusic, Music, Users, UserPlus, Sparkles } from 'lucide-react';
+import { Flame, ListMusic, Music, Users, UserPlus, Sparkles, RefreshCw } from 'lucide-react';
 import { PostJSON, PlaylistJSON, TrackJSON, UserPublicJSON } from '@/lib/types';
 import { apiGet, apiPost, apiDelete } from '@/lib/fetcher';
 import { Spinner, Avatar } from '@/components/ui';
@@ -41,11 +41,29 @@ export default function CommunityPage() {
     apiGet<DiscoverData>('/api/community/discover').then(setDiscover).catch(() => {});
   }, [tab]);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const manualRefresh = async () => {
+    setRefreshing(true);
+    try {
+      loadFeed(tab, 1, true);
+      apiGet<DiscoverData>('/api/community/discover').then(setDiscover).catch(() => {});
+      // laisse l'icône tourner au moins une fraction de seconde pour un retour visible
+      await new Promise((r) => setTimeout(r, 400));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-8 anim-fade-up">
-      <header>
-        <h1 className="font-display font-extrabold text-2xl">Communauté</h1>
-        <p className="text-sm text-muted mt-1">Découvrez ce que les autres membres écoutent et partagent.</p>
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display font-extrabold text-2xl">Communauté</h1>
+          <p className="text-sm text-muted mt-1">Découvrez ce que les autres membres écoutent et partagent.</p>
+        </div>
+        <button className="btn btn-ghost btn-sm shrink-0 mt-1" onClick={manualRefresh} disabled={refreshing} title="Actualiser le fil">
+          <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+        </button>
       </header>
 
       <Composer onPosted={() => loadFeed(tab, 1, true)} />

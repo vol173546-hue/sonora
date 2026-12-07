@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Clock, Music, Heart, ListMusic, Sparkles, Flame, UserPlus, Disc3 } from 'lucide-react';
+import { Clock, Music, Heart, ListMusic, Sparkles, Flame, UserPlus, Disc3, RefreshCw } from 'lucide-react';
 import { HomeData, TrackJSON, PlaylistJSON } from '@/lib/types';
 import { apiGet } from '@/lib/fetcher';
 import { Spinner, EmptyState, Cover } from '@/components/ui';
@@ -17,6 +17,7 @@ import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 export default function HomePage() {
   const { self } = useSession();
   const [data, setData] = useState<HomeData | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const p = usePlayer.getState();
 
   const loadHome = () => {
@@ -29,6 +30,17 @@ export default function HomePage() {
 
   // Nouveaux imports Telegram etc. : rechargement au retour sur l'onglet + toutes les 30 s.
   useAutoRefresh(loadHome, 30000);
+
+  const manualRefresh = async () => {
+    setRefreshing(true);
+    try {
+      loadHome();
+      // laisse l'icône tourner au moins une fraction de seconde pour un retour visible
+      await new Promise((r) => setTimeout(r, 400));
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Morceau supprimé ailleurs : retrait instantané des listes d'accueil.
   useTrackDeleted((id) =>
@@ -58,16 +70,23 @@ export default function HomePage() {
     <div className="flex flex-col gap-8 anim-fade-up">
       {/* En-tête de bienvenue */}
       <section>
-        <h1 className="font-display font-extrabold text-2xl md:text-3xl">
-          {greeting()}, <span className="gradient-text">{self.displayName}</span>
-        </h1>
-        <p className="text-sm text-muted mt-1">
-          {stats.tracks > 0
-            ? `${stats.tracks} morceaux · ${stats.playlists} playlists · ${stats.favorites} favoris`
-            : 'Votre bibliothèque est vide — importez vos premiers morceaux !'}
-          {' · '}
-          {fmtBytes(stats.storageUsedBytes)} utilisés
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-display font-extrabold text-2xl md:text-3xl">
+              {greeting()}, <span className="gradient-text">{self.displayName}</span>
+            </h1>
+            <p className="text-sm text-muted mt-1">
+              {stats.tracks > 0
+                ? `${stats.tracks} morceaux · ${stats.playlists} playlists · ${stats.favorites} favoris`
+                : 'Votre bibliothèque est vide — importez vos premiers morceaux !'}
+              {' · '}
+              {fmtBytes(stats.storageUsedBytes)} utilisés
+            </p>
+          </div>
+          <button className="btn btn-ghost btn-sm shrink-0 mt-1" onClick={manualRefresh} disabled={refreshing} title="Actualiser (nouveaux imports Telegram, etc.)">
+            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </section>
 
       {stats.tracks === 0 && (

@@ -109,6 +109,18 @@ function LibraryContent() {
     }
   }, [isTrackTab, load, tab, sort]);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const manualRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refreshTab();
+    } finally {
+      // laisse l'icône tourner au moins une fraction de seconde pour un retour visible
+      await new Promise((r) => setTimeout(r, 400));
+      setRefreshing(false);
+    }
+  };
+
   useEffect(() => {
     refreshTab();
   }, [refreshTab]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,8 +146,8 @@ function LibraryContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-2xl">Bibliothèque</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn btn-ghost btn-sm" onClick={refreshTab} title="Actualiser (nouveaux imports Telegram, etc.)">
-            <RefreshCw size={15} />
+          <button className="btn btn-ghost btn-sm" onClick={manualRefresh} disabled={refreshing} title="Actualiser (nouveaux imports Telegram, etc.)">
+            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
           </button>
           {isTrackTab && (
             <>

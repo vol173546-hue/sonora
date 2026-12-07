@@ -45,15 +45,16 @@ export function greeting(): string {
   return 'Bonsoir';
 }
 
-/** Couleur déterministe (teinte) pour pochettes/avatars de repli. */
-export function hashHue(str: string): number {
+/** Couleur déterministe (teinte) pour pochettes/avatars de repli. Tolère une valeur manquante. */
+export function hashHue(str: string | null | undefined): number {
+  const s = str ?? '';
   let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return h % 360;
 }
 
-export function initials(name: string): string {
-  return name
+export function initials(name: string | null | undefined): string {
+  return (name ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)

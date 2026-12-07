@@ -3,7 +3,7 @@ import { errorResponse, json, requireUser } from '@/lib/api';
 import { db } from '@/db';
 import { trackToJSON, playlistToJSON, TrackJSON } from '@/lib/queries';
 import { getStorageUsedBytes, getStorageLimitBytes } from '@/lib/import';
-import { PostJSONShape, postToJSON } from '@/lib/community';
+import { PostJSONShape, postToJSON, POST_SELECT } from '@/lib/community';
 
 /** GET /api/home — toutes les sections du tableau de bord en un appel. */
 export async function GET(req: NextRequest) {
@@ -81,10 +81,10 @@ export async function GET(req: NextRequest) {
       )
       .all(since, me) as any[];
 
-    // Publications récentes des profils suivis
+    // Publications récentes des profils suivis (POST_SELECT joint users : auteur complet)
     const followedPosts = db
       .prepare(
-        `SELECT p.* FROM posts p WHERE p.hidden = 0 AND p.user_id IN (SELECT following_id FROM follows WHERE follower_id = ?)
+        `${POST_SELECT} WHERE p.hidden = 0 AND p.user_id IN (SELECT following_id FROM follows WHERE follower_id = ?)
          ORDER BY p.created_at DESC LIMIT 6`
       )
       .all(me) as any[];

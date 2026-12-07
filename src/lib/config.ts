@@ -10,6 +10,12 @@ export const APP_URL = (process.env.APP_URL || 'http://localhost:3000').replace(
 export const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 export const TELEGRAM_BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || '';
 export const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || '';
+/** Bot Cyber (recherche musicale) — à ouvrir par l'utilisateur à la 2ᵉ étape de connexion. */
+export const TELEGRAM_CYBER_BOT_USERNAME = (
+  process.env.TELEGRAM_CYBER_BOT_USERNAME ||
+  process.env.TELEGRAM_BRIDGE_FROM ||
+  ''
+).replace(/^@/, '');
 // Optionnel : clé API Jamendo (gratuite sur developer.jamendo.com) pour la recherche
 // de musiques libres. Sans clé, la recherche du bot utilise Internet Archive.
 export const JAMENDO_CLIENT_ID = process.env.JAMENDO_CLIENT_ID || '';

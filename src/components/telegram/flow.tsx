@@ -95,20 +95,13 @@ export function TelegramFlow() {
           <AlertTriangle size={20} className="text-muted mt-0.5 shrink-0" />
           <div className="text-sm flex flex-col gap-3">
             <p>
-              Le bot Telegram n'est <strong>pas configuré</strong> sur ce serveur. L'import manuel
-              (page <a href="/upload" className="gradient-text font-semibold">Importer</a>) reste entièrement fonctionnel.
+              La connexion Telegram n'est <strong>pas encore activée</strong> sur ce serveur.
+              L'import depuis la page <a href="/upload" className="gradient-text font-semibold">Importer</a> reste disponible.
             </p>
-            <div>
-              <p className="font-semibold mb-1">Pour l'activer, l'administrateur doit :</p>
-              <ol className="list-decimal ml-5 space-y-1 text-muted">
-                <li>Copier le token du bot (depuis <code className="text-xs bg-raised px-1 rounded">@BotFather</code>) dans <code className="text-xs bg-raised px-1 rounded">.env</code> : <code className="text-xs bg-raised px-1 rounded">TELEGRAM_BOT_TOKEN</code></li>
-                <li>Renseigner <code className="text-xs bg-raised px-1 rounded">TELEGRAM_BOT_USERNAME</code> (nom du bot sans @)</li>
-                <li>Démarrer le worker : <code className="text-xs bg-raised px-1 rounded">npm run telegram:poll</code> (local) ou configurer le webhook <code className="text-xs bg-raised px-1 rounded">/api/telegram/webhook</code> (production)</li>
-              </ol>
-            </div>
             <p className="text-xs text-muted">
-              Important : un bot ne peut pas lire les messages privés d'un autre bot. Pour importer un fichier
-              reçu de votre bot de recherche, transférez-le simplement au bot SONORA.
+              (Administrateur : renseignez <code className="text-xs bg-raised px-1 rounded">TELEGRAM_BOT_TOKEN</code> et{' '}
+              <code className="text-xs bg-raised px-1 rounded">TELEGRAM_BOT_USERNAME</code> dans le fichier <code className="text-xs bg-raised px-1 rounded">.env</code>,
+              puis lancez <code className="text-xs bg-raised px-1 rounded">npm run telegram:poll</code>.)
             </p>
           </div>
         </div>
@@ -148,18 +141,21 @@ export function TelegramFlow() {
         </div>
 
         <div className="card p-5 text-sm flex flex-col gap-2">
-          <p className="font-semibold">Importer des musiques</p>
+          <p className="font-semibold">Recevoir des musiques</p>
           <ol className="list-decimal ml-5 space-y-1.5 text-muted">
-            <li>Ouvrez Telegram et retrouvez <strong>@{status.botUsername}</strong></li>
             <li>
-              Depuis votre bot de recherche : ouvrez la musique reçue, appuyez sur <strong>Partager / Transférer</strong>,
-              choisissez <strong>@{status.botUsername}</strong>
+              Ouvrez le <strong>bot Cyber</strong>
+              {status.cyberBotUsername ? <> (<a href={`https://t.me/${status.cyberBotUsername}`} target="_blank" rel="noreferrer" className="gradient-text font-semibold">@{status.cyberBotUsername}</a>)</> : null}
+              {' '}et recevez votre musique dans Telegram
             </li>
-            <li>Le fichier est ajouté automatiquement à votre bibliothèque SONORA (titre, artiste et pochette extraits)</li>
+            <li>
+              Transférez-la au <strong>bot SONORA</strong> (@{status.botUsername}) : <strong>Partager → Transférer</strong>
+            </li>
+            <li>Elle apparaît dans votre bibliothèque, avec son titre et sa pochette 🎵</li>
           </ol>
           <p className="text-xs text-muted flex items-center gap-1.5 mt-1">
             <AlertTriangle size={13} />
-            Limite de l'API Telegram : fichiers de 20 Mo maximum via le bot. Au-delà, utilisez l'import manuel.
+            Fichiers de 20 Mo maximum via Telegram. Au-delà, utilisez la page Importer.
           </p>
         </div>
       </div>
@@ -203,9 +199,8 @@ export function TelegramFlow() {
               En attente de Telegram <Loader2 size={15} className="animate-spin text-muted" />
             </p>
             <p className="text-sm text-muted mt-1">
-              Telegram s'est ouvert sur <strong>@{status.botUsername}</strong>. Appuyez sur
-              <strong> DÉMARRER</strong> : la connexion avec SONORA se fait automatiquement et cette
-              page se met à jour toute seule.
+              Telegram s'est ouvert sur le bot SONORA. Appuyez sur <strong>Démarrer</strong> :
+              la connexion se fait toute seule et cette page se met à jour.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -270,19 +265,14 @@ export function TelegramFlow() {
         {loading ? <Spinner size={15} /> : <><Send size={15} /> Se connecter avec Telegram</>}
       </button>
       <p className="text-xs text-muted -mt-2">
-        Vous serez redirigé vers <strong>@{status.botUsername}</strong> : appuyez sur <strong>DÉMARRER</strong>,
-        la liaison est automatique (code sécurisé à usage unique, valable 24 h).
+        Telegram va s'ouvrir : appuyez simplement sur <strong>Démarrer</strong>, et c'est fait.
       </p>
 
       <div className="card p-5 text-sm text-muted flex flex-col gap-2">
-        <p className="font-semibold text-ink">Comment ça marche ensuite ?</p>
+        <p className="font-semibold text-ink">Et ensuite ?</p>
         <p>
-          Une fois le compte lié, <strong>transférez</strong> n'importe quel fichier audio au bot
-          (@{status.botUsername}) : il est importé dans votre bibliothèque SONORA avec ses métadonnées.
-        </p>
-        <p className="text-xs">
-          Note technique : un bot Telegram ne peut pas lire les conversations privées d'un autre bot.
-          Le transfert vers le bot SONORA est donc le mécanisme officiel d'import.
+          Envoyez un fichier audio au bot, ou transférez-lui une musique reçue du bot Cyber :
+          elle rejoint votre bibliothèque automatiquement.
         </p>
       </div>
     </div>

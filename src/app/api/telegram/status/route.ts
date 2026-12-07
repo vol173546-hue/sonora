@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { errorResponse, json, requireUser } from '@/lib/api';
 import { telegramConfigured, telegramBotUsername } from '@/lib/telegram';
+import { TELEGRAM_CYBER_BOT_USERNAME } from '@/lib/config';
 import { db } from '@/db';
 
 /** État de l'intégration Telegram pour l'utilisateur connecté. */
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
     return json({
       configured,
       botUsername: configured ? telegramBotUsername() : null,
+      cyberBotUsername: TELEGRAM_CYBER_BOT_USERNAME || null,
       linked: !!user.telegramUserId,
       telegramUsername: user.telegramUsername,
       pendingToken: pending ? { token: pending.token, expiresAt: pending.expires_at } : null,

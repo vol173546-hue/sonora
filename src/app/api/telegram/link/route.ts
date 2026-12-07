@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { checkOrigin, errorResponse, json, fail, requireUser } from '@/lib/api';
 import { createLinkToken, telegramConfigured } from '@/lib/telegram';
+import { TELEGRAM_CYBER_BOT_USERNAME } from '@/lib/config';
 import { db } from '@/db';
 
 /** Génère (ou régénère) un code de connexion à usage unique. */
@@ -10,13 +11,23 @@ export async function POST(req: NextRequest) {
     const user = requireUser(req);
     if (!telegramConfigured()) {
       return fail(
-        "Le bot Telegram n'est pas configuré sur ce serveur. Renseignez TELEGRAM_BOT_TOKEN et TELEGRAM_BOT_USERNAME dans le fichier .env.",
+        "Le bot Telegram n'est pas encore activé. Réessayez dans un instant.",
         503,
         'telegram_not_configured'
       );
     }
     const { token, deepLink, expiresAt } = createLinkToken(user.id);
-    return json({ token, deepLink, expiresAt }, 201);
+    return json(
+      {
+        token,
+        deepLink,
+        expiresAt,
+        cyberDeepLink: TELEGRAM_CYBER_BOT_USERNAME
+          ? `https://t.me/${TELEGRAM_CYBER_BOT_USERNAME}`
+          : null,
+      },
+      201
+    );
   } catch (e) {
     return errorResponse(e);
   }

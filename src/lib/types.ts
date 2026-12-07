@@ -161,6 +161,7 @@ export interface SearchData {
 export interface TelegramStatus {
   configured: boolean;
   botUsername: string | null;
+  cyberBotUsername?: string | null;
   linked: boolean;
   telegramUsername: string | null;
   pendingToken: { token: string; expiresAt: number } | null;

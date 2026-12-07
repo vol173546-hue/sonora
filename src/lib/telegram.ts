@@ -10,7 +10,7 @@ import {
 import { newId, newToken } from './ids';
 import { SessionUser, findUserByTelegramId } from './session';
 import { importAudioBuffer } from './import';
-import { searchExternalTracks, searchSourceName, ExternalTrack } from './music-source';
+import { searchExternalTracks, ExternalTrack } from './music-source';
 import { getSettings } from './settings';
 import { logEvent } from './log';
 
@@ -147,7 +147,7 @@ async function importTgFile(user: SessionUser, chatId: number | string, meta: Tg
     if (meta.fileSize > TELEGRAM_BOTAPI_DOWNLOAD_LIMIT) {
       await tgSendMessage(
         chatId,
-        `⚠️ Ce fichier dépasse 20 Mo : l'API Bot de Telegram ne permet pas de le télécharger.\nUtilisez l'import manuel dans SONORA (page « Importer ») pour ce fichier.`
+        `⚠️ Ce fichier est un peu trop lourd (plus de 20 Mo).\nImportez-le directement depuis SONORA, page « Importer » : il arrivera au même endroit.`
       );
     } else {
       await tgSendMessage(chatId, `⚠️ Ce fichier dépasse la limite d'import de ce serveur (${settings.maxUploadMb()} Mo).`);
@@ -244,7 +244,7 @@ async function handleBotSearch(user: SessionUser, chatId: string | number, query
     .join('\n');
   await tgSendMessage(
     chatId,
-    `🎵 Résultats — ${searchSourceName()} :\n\n${lines}\n\nRépondez avec le numéro (1-${results.length}) : vous recevrez le MP3 et il sera ajouté à votre bibliothèque SONORA.`
+    `🎵 Voici ce que j'ai trouvé :\n\n${lines}\n\nRépondez avec le numéro (1-${results.length}) pour recevoir votre musique.`
   );
 }
 
@@ -296,11 +296,11 @@ export async function handleTelegramUpdate(update: any): Promise<void> {
       const token = text.replace('/start', '').trim();
       if (!token) {
         if (user) {
-          await tgSendMessage(chatId, `Votre compte Telegram est déjà lié à SONORA (@${user.username}).\nEnvoyez-moi un fichier audio pour l'ajouter à votre bibliothèque.`);
+          await tgSendMessage(chatId, `Bonjour 👋 Tout est déjà en ordre : votre Telegram est relié à SONORA.\nEnvoyez-moi un fichier audio quand vous voulez, il rejoint votre bibliothèque.`);
         } else {
           await tgSendMessage(
             chatId,
-            'Bienvenue ! Pour lier ce compte à SONORA :\n1️⃣ Ouvrez SONORA → Paramètres → Telegram\n2️⃣ Générez un code de connexion\n3️⃣ Envoyez-moi <code>/start VOTRE_CODE</code>'
+            'Bonjour 👋\nPour relier ce compte à votre espace SONORA :\nOuvrez l’application → Telegram → appuyez sur « Se connecter ».\nEnsuite, revenez ici et appuyez sur Démarrer.'
           );
         }
         return;
@@ -310,25 +310,25 @@ export async function handleTelegramUpdate(update: any): Promise<void> {
           .prepare('SELECT id, user_id, expires_at, used_at FROM telegram_link_tokens WHERE token = ?')
           .get(token) as any;
         if (!row || row.used_at) {
-          await tgSendMessage(chatId, '❌ Code de connexion invalide ou déjà utilisé. Générez un nouveau code sur SONORA.');
+          await tgSendMessage(chatId, 'Ce code ne fonctionne plus.\nOuvrez SONORA → Telegram pour en obtenir un nouveau, puis réessayez.');
           return;
         }
         if (row.expires_at < Date.now()) {
-          await tgSendMessage(chatId, '❌ Ce code a expiré. Générez-en un nouveau sur SONORA.');
+          await tgSendMessage(chatId, 'Ce code a expiré.\nOuvrez SONORA → Telegram pour en obtenir un nouveau, puis réessayez.');
           return;
         }
         applyLink(row.user_id, from, chatId, token);
         const linked = findUserByTelegramId(String(from.id));
-        await tgSendMessage(chatId, `✅ Compte lié à SONORA (@${linked?.username}).\nTransférez-moi maintenant vos fichiers audio (par exemple ceux reçus de votre autre bot) : je les ajouterai à votre bibliothèque.`);
+        await tgSendMessage(chatId, `C’est fait ✅\nVotre Telegram est maintenant relié à SONORA (@${linked?.username}).\nEnvoyez-moi un fichier audio : il rejoint directement votre bibliothèque.`);
       } catch (e: any) {
-        await tgSendMessage(chatId, `❌ ${e instanceof ApiError ? e.message : 'Erreur pendant la liaison.'}`);
+        await tgSendMessage(chatId, `❌ ${e instanceof ApiError ? e.message : 'La connexion a échoué. Réessayez.'}`);
       }
       return;
     }
     if (text.startsWith('/help')) {
       await tgSendMessage(
         chatId,
-        '🤖 <b>Bot SONORA</b>\n• Envoyez le <b>nom d’une musique</b> — je vous propose des résultats, répondez avec un numéro pour recevoir le MP3 (ajouté à votre bibliothèque)\n• Envoyez ou transférez un <b>fichier audio</b> — il est importé dans votre bibliothèque\n• <code>/start CODE</code> — lier votre compte\n\nNote : l’API Bot de Telegram limite le téléchargement aux fichiers ≤ 20 Mo.'
+        'Voici ce que je peux faire pour vous 🎵\n\n• Envoyez-moi le <b>nom d’une musique</b> → je vous en propose quelques-unes, répondez 1, 2, 3… pour la recevoir.\n• Envoyez-moi un <b>fichier audio</b> → il rejoint votre bibliothèque SONORA.\n\n(Vous pouvez m’envoyer des fichiers jusqu’à 20 Mo.)'
       );
       return;
     }
@@ -336,7 +336,7 @@ export async function handleTelegramUpdate(update: any): Promise<void> {
     const selection = takeSelection(chatId, text);
     if (selection) {
       if (!user) {
-        await tgSendMessage(chatId, '🔗 Votre compte n’est pas encore lié : envoyez-moi <code>/start CODE</code> (code généré dans SONORA → Telegram).');
+        await tgSendMessage(chatId, 'Votre compte n’est pas encore relié à SONORA.\nOuvrez l’application → Telegram → « Se connecter », puis revenez ici.');
         return;
       }
       await deliverSelection(user, chatId, selection);
@@ -348,7 +348,7 @@ export async function handleTelegramUpdate(update: any): Promise<void> {
     } else {
       await tgSendMessage(
         chatId,
-        '🔗 Votre compte n’est pas encore lié à SONORA.\n1️⃣ Ouvrez SONORA → la connexion Telegram vous est proposée à l’arrivée (ou dans Paramètres)\n2️⃣ Appuyez sur « Se connecter avec Telegram »\n3️⃣ Appuyez sur DÉMARRER ici\nEnsuite : envoyez-moi un nom de musique ou un fichier audio.'
+        'Votre compte n’est pas encore relié à SONORA.\nOuvrez l’application → Telegram → « Se connecter », puis appuyez sur Démarrer ici.\nAprès ça, envoyez-moi simplement le nom d’une musique 🎵'
       );
     }
     return;

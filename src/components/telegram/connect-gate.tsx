@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Send } from 'lucide-react';
+import { Send, CheckCircle2, Music2 } from 'lucide-react';
 import { TelegramStatus } from '@/lib/types';
 import { apiGet, apiPost } from '@/lib/fetcher';
 import { toast } from '@/stores/toast';
@@ -9,27 +9,31 @@ import { toast } from '@/stores/toast';
 const DISMISS_KEY = 'sonora.tgGate.dismissed';
 
 /**
- * Écran de connexion Telegram affiché plein écran dès l'arrivée dans
- * l'application (après connexion / inscription) tant que le compte n'est
- * pas lié — masquable via « Passer pour l'instant ».
+ * Écran de connexion Telegram — deux étapes simples :
+ * 1. Bot SONORA : relie le compte (appuyer sur Démarrer).
+ * 2. Bot Cyber : active la recherche de musiques (appuyer sur Démarrer).
  */
 export function ConnectGate() {
-  const [state, setState] = useState<'loading' | 'off' | 'show' | 'waiting'>('loading');
-  const [deepLink, setDeepLink] = useState<string | null>(null);
+  const [state, setState] = useState<'loading' | 'off' | 'step1' | 'waiting1' | 'step2'>('loading');
+  const [sonoraLink, setSonoraLink] = useState<string | null>(null);
+  const [cyberLink, setCyberLink] = useState<string | null>(null);
+  const [cyberBotUsername, setCyberBotUsername] = useState<string | null>(null);
 
   useEffect(() => {
     apiGet<TelegramStatus>('/api/telegram/status')
       .then((s) => {
-        if (!s.configured || s.linked) setState('off');
+        setCyberBotUsername(s.cyberBotUsername || null);
+        if (!s.configured) setState('off');
+        else if (s.linked) setState('step2'); // déjà relié : il reste l'activation du bot Cyber
         else if (localStorage.getItem(DISMISS_KEY) === '1') setState('off');
-        else setState('show');
+        else setState('step1');
       })
       .catch(() => setState('off'));
   }, []);
 
-  /* Pendant l'attente : détection automatique de la liaison. */
+  /* Étape 1 en attente : détection automatique de la liaison. */
   useEffect(() => {
-    if (state !== 'waiting') return;
+    if (state !== 'waiting1') return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
@@ -37,8 +41,8 @@ export function ConnectGate() {
       try {
         const s = await apiGet<TelegramStatus>('/api/telegram/status');
         if (s.linked) {
-          setState('off');
-          toast('Compte Telegram connecté 🎉', 'success');
+          toast('Telegram connecté ✅', 'success');
+          setState('step2');
           return;
         }
       } catch {
@@ -46,7 +50,7 @@ export function ConnectGate() {
       }
       timer = setTimeout(tick, 2500);
     };
-    timer = setTimeout(tick, 2500);
+    timer = setTimeout(tick, 2000);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -55,15 +59,15 @@ export function ConnectGate() {
 
   if (state === 'loading' || state === 'off') return null;
 
-  const connect = async () => {
-    // Ouvre l'onglet dans le geste utilisateur pour contourner les bloqueurs de pop-up.
+  const openSonoraBot = async () => {
     const win = window.open('about:blank', '_blank');
     try {
-      const res = await apiPost<{ deepLink: string }>('/api/telegram/link');
-      setDeepLink(res.deepLink);
+      const res = await apiPost<{ deepLink: string; cyberDeepLink: string | null }>('/api/telegram/link');
+      setSonoraLink(res.deepLink);
+      setCyberLink(res.cyberDeepLink);
       if (win && !win.closed) win.location.href = res.deepLink;
       else window.open(res.deepLink, '_blank', 'noopener');
-      setState('waiting');
+      setState('waiting1');
     } catch (e: any) {
       try {
         win?.close();
@@ -74,16 +78,40 @@ export function ConnectGate() {
     }
   };
 
-  const dismiss = () => {
-    localStorage.setItem(DISMISS_KEY, '1');
+  const openCyberBot = () => {
+    const url = cyberLink || (cyberBotUsername ? `https://t.me/${cyberBotUsername}` : null);
+    if (url) window.open(url, '_blank', 'noopener');
+    finish();
+  };
+
+  const finish = () => {
+    try {
+      localStorage.setItem(DISMISS_KEY, '1');
+    } catch {
+      /* ignoré */
+    }
     setState('off');
   };
+
+  const Step = ({ n, label, done }: { n: number; label: string; done?: boolean }) => (
+    <div className="flex items-center gap-3 text-left text-sm bg-raised rounded-xl p-3 border border-line">
+      <span
+        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+          done ? 'text-white' : 'text-accent'
+        }`}
+        style={done ? { background: 'var(--ok)' } : { background: 'color-mix(in srgb, var(--accent) 15%, transparent)' }}
+      >
+        {done ? <CheckCircle2 size={15} /> : n}
+      </span>
+      <span className={done ? 'text-muted line-through' : ''}>{label}</span>
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
       <div className="relative card w-full max-w-md p-7 text-center flex flex-col items-center gap-5 anim-fade-up">
-        {state === 'waiting' ? (
+        {state === 'waiting1' ? (
           <>
             <span
               className="w-16 h-16 rounded-full flex items-center justify-center text-white animate-pulse shrink-0"
@@ -92,18 +120,18 @@ export function ConnectGate() {
               <Send size={28} />
             </span>
             <div>
-              <p className="font-display font-semibold text-lg">Appuyez sur DÉMARRER dans Telegram</p>
+              <p className="font-display font-semibold text-lg">Appuyez sur Démarrer dans Telegram</p>
               <p className="text-sm text-muted mt-1.5">
-                Telegram s'est ouvert sur le bot SONORA. La connexion se termine automatiquement
-                dès que vous avez appuyé — cette page se mettra à jour toute seule.
+                Telegram s'est ouvert sur le bot SONORA. Dès que vous aurez appuyé, la suite se fera
+                toute seule — cette fenêtre se mettra à jour.
               </p>
             </div>
-            {deepLink && (
-              <a href={deepLink} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+            {sonoraLink && (
+              <a href={sonoraLink} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
                 <Send size={14} /> Rouvrir Telegram
               </a>
             )}
-            <button className="text-xs text-muted hover:text-ink underline" onClick={dismiss}>
+            <button className="text-xs text-muted hover:text-ink underline" onClick={finish}>
               Plus tard
             </button>
           </>
@@ -116,27 +144,26 @@ export function ConnectGate() {
               <Send size={28} />
             </span>
             <div>
-              <p className="font-display font-semibold text-xl">Connectez votre compte Telegram</p>
+              <p className="font-display font-semibold text-xl">Bienvenue sur SONORA 👋</p>
               <p className="text-sm text-muted mt-1.5">
-                SONORA fonctionne avec <strong className="text-ink">deux bots</strong> :
-              </p>
-              <div className="text-sm text-muted mt-2 text-left flex flex-col gap-2 bg-raised rounded-xl p-3 border border-line">
-                <p className="flex gap-2"><span className="text-accent shrink-0">1.</span>
-                  <span><strong className="text-ink">Bot SONORA</strong> — relie votre compte à l'application (une seule fois).</span>
-                </p>
-                <p className="flex gap-2"><span className="text-accent shrink-0">2.</span>
-                  <span><strong className="text-ink">Bot Cyber</strong> — recherchez-y n'importe quelle musique ; les fichiers reçus arrivent automatiquement dans votre bibliothèque SONORA via le pont Telegram.</span>
-                </p>
-              </div>
-              <p className="text-xs text-muted mt-2">
-                Vous devrez vous connecter aux deux bots avec votre compte Telegram.
+                Connectez Telegram pour recevoir vos musiques. Deux petites étapes, une minute :
               </p>
             </div>
-            <button className="btn btn-accent w-full justify-center" onClick={connect}>
-              <Send size={16} /> Se connecter avec Telegram
-            </button>
-            <button className="text-xs text-muted hover:text-ink underline" onClick={dismiss}>
-              Passer pour l'instant
+            <div className="w-full flex flex-col gap-2">
+              <Step n={1} label="Bot SONORA — reliez votre compte (appuyez sur Démarrer)" done={state === 'step2'} />
+              <Step n={2} label="Bot Cyber — activez la recherche de musiques (appuyez sur Démarrer)" />
+            </div>
+            {state === 'step1' ? (
+              <button className="btn btn-accent w-full justify-center" onClick={openSonoraBot}>
+                <Send size={16} /> Étape 1 — Se connecter
+              </button>
+            ) : (
+              <button className="btn btn-accent w-full justify-center" onClick={openCyberBot}>
+                <Music2 size={16} /> Étape 2 — Activer le bot Cyber
+              </button>
+            )}
+            <button className="text-xs text-muted hover:text-ink underline" onClick={finish}>
+              {state === 'step2' ? 'Terminer' : 'Passer pour l’instant'}
             </button>
           </>
         )}

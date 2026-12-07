@@ -79,6 +79,61 @@ async function main(): Promise<void> {
   const destId = BigInt(dest.id.toString());
   const sourceId = source ? BigInt(source.id.toString()) : null;
 
+  // Mémorise les messages déjà transférés pour ne jamais les renvoyer.
+  const FWD_STATE = path.join(DATA_DIR, 'telegram-bridge.forwarded.json');
+  const forwarded = new Set<string>(
+    fs.existsSync(FWD_STATE) ? JSON.parse(fs.readFileSync(FWD_STATE, 'utf8')) : []
+  );
+  const markForwarded = (key: string) => {
+    forwarded.add(key);
+    try {
+      fs.writeFileSync(FWD_STATE, JSON.stringify([...forwarded].slice(-2000)), 'utf8');
+    } catch {
+      /* ignoré */
+    }
+  };
+
+  const isAudioMsg = (msg: any): boolean => {
+    const doc: any = msg?.document;
+    return (
+      !!msg?.audio ||
+      !!msg?.voice ||
+      !!(doc && ((doc.mimeType || '').startsWith('audio/') || /\.(mp3|flac|wav|ogg|oga|opus|m4a|aac)$/i.test(doc.fileName || '')))
+    );
+  };
+
+  const forwardIfNew = async (msg: any, origin: string): Promise<void> => {
+    const key = `${msg.peerId?.toString?.() || '?'}:${msg.id}`;
+    if (forwarded.has(key)) return;
+    forwarded.add(key); // pose le verrou tout de suite (évite les doubles en parallèle)
+    try {
+      const name: string = msg.document?.fileName || msg.audio?.title || 'audio';
+      await client.forwardMessages(dest, { messages: [msg.id], fromPeer: msg.peerId });
+      markForwarded(key);
+      console.log(`🎵 ${new Date().toLocaleTimeString('fr-FR')} — transféré au bot SONORA (${origin}) : ${name}`);
+    } catch (e: any) {
+      forwarded.delete(key); // échoué : pourra être retenté au prochain rattrapage
+      console.error('Erreur de transfert :', e?.message ?? e);
+    }
+  };
+
+  /** Rattrape les audios récents du bot source manqués pendant une coupure. */
+  const catchUp = async (): Promise<void> => {
+    if (!sourceId) return;
+    try {
+      const recent: any[] = await client.getMessages(source, { limit: 20 });
+      for (const msg of recent) {
+        if (!msg?.message && !msg?.document && !msg?.audio) continue;
+        const senderId = msg.senderId ? BigInt(msg.senderId.toString()) : null;
+        if (!senderId || senderId !== sourceId) continue;
+        if (!isAudioMsg(msg)) continue;
+        await forwardIfNew(msg, 'rattrapage');
+      }
+    } catch {
+      /* réseau indisponible : retenté au prochain cycle */
+    }
+  };
+
   console.log(`✅ Connecté en tant que ${me.firstName ?? ''}${me.username ? ` (@${me.username})` : ''}`);
   console.log(
     source
@@ -94,21 +149,17 @@ async function main(): Promise<void> {
       const senderId = BigInt(msg.senderId.toString());
       if (senderId === selfId || senderId === destId) return; // jamais nos propres messages ni l'écho du bot SONORA
       if (sourceId && senderId !== sourceId) return;
-
-      const doc: any = msg.document;
-      const isAudio =
-        !!msg.audio ||
-        !!msg.voice ||
-        (doc && ((doc.mimeType || '').startsWith('audio/') || /\.(mp3|flac|wav|ogg|oga|opus|m4a|aac)$/i.test(doc.fileName || '')));
-      if (!isAudio) return;
-
-      const name: string = doc?.fileName || msg.audio?.title || 'audio';
-      await client.forwardMessages(dest, { messages: [msg.id], fromPeer: msg.peerId });
-      console.log(`🎵 ${new Date().toLocaleTimeString('fr-FR')} — transféré au bot SONORA : ${name}`);
+      if (!isAudioMsg(msg)) return;
+      await forwardIfNew(msg, 'direct');
     } catch (e: any) {
       console.error('Erreur de transfert :', e?.message ?? e);
     }
   }, new NewMessage({}));
+
+  // Rattrapage au démarrage (messages manqués pendant l'arrêt) puis toutes les 60 s
+  // : un seul clic suffit, même si la connexion a lâché au moment de l'envoi.
+  setTimeout(() => void catchUp(), 5000);
+  setInterval(() => void catchUp(), 60000);
 
   // Maintient la connexion active jusqu'à Ctrl+C
   const stop = async () => {

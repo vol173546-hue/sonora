@@ -18,7 +18,8 @@ export async function GET(req: NextRequest, { params }: Params) {
     assertCanStream(user, row);
     const ext = path.extname(row.file_path).toLowerCase();
     const mime = AUDIO_EXT_MIME[ext] || row.mime || 'application/octet-stream';
-    return serveFile(row.file_path, mime, req.headers.get('range'));
+    // Les fichiers audio sont immuables une fois importés : cache navigateur 1 jour.
+    return serveFile(row.file_path, mime, req.headers.get('range'), 86400);
   } catch (e) {
     return errorResponse(e);
   }

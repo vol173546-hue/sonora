@@ -50,6 +50,8 @@ export interface ImportOptions {
   fallback?: ImportFallbackMeta;
   telegramFileId?: string | null;
   skipDuplicateCheck?: boolean;
+  /** Cherche la pochette en ligne en arrière-plan (imports Telegram : réponse immédiate). */
+  deferCover?: boolean;
 }
 
 export interface ImportedTrack {
@@ -145,7 +147,21 @@ export async function importAudioBuffer(opts: ImportOptions): Promise<ImportedTr
       coverPath = null;
     }
   }
-  if (!coverPath) {
+  if (!coverPath && opts.deferCover) {
+    // Arrière-plan : l'utilisateur reçoit la confirmation tout de suite,
+    // la pochette (iTunes/Deezer) arrive quelques secondes plus tard.
+    void (async () => {
+      try {
+        const hit = await fetchOnlineCover(title, artist);
+        if (hit) {
+          const rel = writeCoverFile(id, hit.buffer, hit.ext);
+          db.prepare('UPDATE tracks SET cover_path = ?, updated_at = ? WHERE id = ? AND (cover_path IS NULL OR cover_path = "")').run(rel, Date.now(), id);
+        }
+      } catch {
+        /* silencieux : le bouton Pochettes permettra de retenter */
+      }
+    })();
+  } else if (!coverPath) {
     try {
       const hit = await fetchOnlineCover(title, artist);
       if (hit) coverPath = writeCoverFile(id, hit.buffer, hit.ext);

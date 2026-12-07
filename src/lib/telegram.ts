@@ -169,6 +169,7 @@ async function importTgFile(user: SessionUser, chatId: number | string, meta: Tg
       source: 'telegram',
       fallback: { title: meta.title || null, artist: meta.performer || null },
       telegramFileId: meta.fileId,
+      deferCover: true,
     });
 
     const dur = track.durationSec ? ` (${Math.floor(track.durationSec / 60)}:${String(Math.floor(track.durationSec % 60)).padStart(2, '0')})` : '';

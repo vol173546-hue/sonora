@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Music, ListMusic, Heart, Clock, Disc3, Mic2, LayoutGrid, List, Plus, Play, ImageIcon } from 'lucide-react';
+import { Music, ListMusic, Heart, Clock, Disc3, Mic2, LayoutGrid, List, Plus, Play, ImageIcon, RefreshCw } from 'lucide-react';
 import { TrackJSON, PlaylistJSON, AlbumItem, ArtistItem, Paged } from '@/lib/types';
 import { apiGet, apiPost } from '@/lib/fetcher';
 import { Spinner, EmptyState, PopMenu, Cover } from '@/components/ui';
@@ -11,6 +11,7 @@ import { PlaylistGrid, EntityCard } from '@/components/tracks/track-grid';
 import { usePlayer } from '@/stores/player';
 import { toast } from '@/stores/toast';
 import { useTrackDeleted } from '@/hooks/use-track-deleted';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 
 const TABS = [
   { id: 'tracks', label: 'Tous', icon: Music },
@@ -96,16 +97,25 @@ function LibraryContent() {
     [tab, sort, page]
   );
 
-  useEffect(() => {
-    if (isTrackTab) load(true, tab, sort, 1);
-    else if (tab === 'playlists') {
+  const refreshTab = useCallback(() => {
+    if (isTrackTab) {
+      load(true, tab, sort, 1);
+    } else if (tab === 'playlists') {
       apiGet<{ own: PlaylistJSON[]; saved: PlaylistJSON[] }>('/api/playlists').then(setPlaylists).catch(() => setPlaylists({ own: [], saved: [] }));
     } else if (tab === 'albums') {
       apiGet<{ items: AlbumItem[] }>('/api/library/albums').then((d) => setAlbums(d.items)).catch(() => setAlbums([]));
     } else if (tab === 'artists') {
       apiGet<{ items: ArtistItem[] }>('/api/library/artists').then((d) => setArtists(d.items)).catch(() => setArtists([]));
     }
-  }, [tab, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isTrackTab, load, tab, sort]);
+
+  useEffect(() => {
+    refreshTab();
+  }, [refreshTab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Capte ce qui arrive côté serveur (ex. musiques importées via Telegram) :
+  // bouton Actualiser + rechargement au retour sur l'onglet + vérification toutes les 30 s.
+  useAutoRefresh(refreshTab, 30000);
 
   // Suppression d'un morceau ailleurs dans l'app : retrait instantané de la liste affichée.
   useTrackDeleted((id) => {
@@ -124,6 +134,9 @@ function LibraryContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-2xl">Bibliothèque</h1>
         <div className="flex flex-wrap items-center gap-2">
+          <button className="btn btn-ghost btn-sm" onClick={refreshTab} title="Actualiser (nouveaux imports Telegram, etc.)">
+            <RefreshCw size={15} />
+          </button>
           {isTrackTab && (
             <>
               <PopMenu button={<button className="btn btn-ghost btn-sm">Trier : {SORTS.find((s) => s.id === sort)?.label || 'Ajout récent'}</button>}>

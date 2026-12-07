@@ -12,15 +12,23 @@ import { greeting, fmtBytes, timeAgo } from '@/lib/format';
 import { useSession } from '@/hooks/use-session';
 import { PostCard } from '@/components/community/post-card';
 import { useTrackDeleted } from '@/hooks/use-track-deleted';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 
 export default function HomePage() {
   const { self } = useSession();
   const [data, setData] = useState<HomeData | null>(null);
   const p = usePlayer.getState();
 
+  const loadHome = () => {
+    apiGet<HomeData>('/api/home').then(setData).catch(() => {});
+  };
+
   useEffect(() => {
-    apiGet<HomeData>('/api/home').then(setData).catch(() => setData(null));
-  }, []);
+    loadHome();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Nouveaux imports Telegram etc. : rechargement au retour sur l'onglet + toutes les 30 s.
+  useAutoRefresh(loadHome, 30000);
 
   // Morceau supprimé ailleurs : retrait instantané des listes d'accueil.
   useTrackDeleted((id) =>

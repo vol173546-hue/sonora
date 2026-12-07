@@ -81,17 +81,24 @@ async function main(): Promise<void> {
 
   // Mémorise les messages déjà transférés pour ne jamais les renvoyer.
   const FWD_STATE = path.join(DATA_DIR, 'telegram-bridge.forwarded.json');
-  const forwarded = new Set<string>(
-    fs.existsSync(FWD_STATE) ? JSON.parse(fs.readFileSync(FWD_STATE, 'utf8')) : []
-  );
-  const markForwarded = (key: string) => {
-    forwarded.add(key);
+  const savedState = fs.existsSync(FWD_STATE) ? JSON.parse(fs.readFileSync(FWD_STATE, 'utf8')) : { msgs: [], files: [] };
+  const forwarded = new Set<string>(savedState.msgs ?? []);
+  // Un même fichier (file_unique_id) n'est jamais transféré deux fois, même
+  // sous un identifiant de message différent (reçu 2 fois du bot source).
+  const seenFiles = new Set<string>(savedState.files ?? []);
+  const persistState = () => {
     try {
-      fs.writeFileSync(FWD_STATE, JSON.stringify([...forwarded].slice(-2000)), 'utf8');
+      fs.writeFileSync(FWD_STATE, JSON.stringify({ msgs: [...forwarded].slice(-2000), files: [...seenFiles].slice(-2000) }), 'utf8');
     } catch {
       /* ignoré */
     }
   };
+  const markForwarded = (key: string) => {
+    forwarded.add(key);
+    persistState();
+  };
+  /** Ne rattrape que les 15 dernières minutes : pas de rafale de vieux doublons au redémarrage. */
+  const CATCHUP_WINDOW_SEC = 15 * 60;
 
   const isAudioMsg = (msg: any): boolean => {
     const doc: any = msg?.document;
@@ -102,10 +109,15 @@ async function main(): Promise<void> {
     );
   };
 
+  const fileUniqueId = (msg: any): string => String(msg?.document?.uniqueId || msg?.audio?.uniqueId || msg?.voice?.uniqueId || '');
+
   const forwardIfNew = async (msg: any, origin: string): Promise<void> => {
     const key = `${msg.peerId?.toString?.() || '?'}:${msg.id}`;
     if (forwarded.has(key)) return;
+    const uid = fileUniqueId(msg);
+    if (uid && seenFiles.has(uid)) return; // fichier déjà transmis par le passé
     forwarded.add(key); // pose le verrou tout de suite (évite les doubles en parallèle)
+    if (uid) seenFiles.add(uid);
     try {
       const name: string = msg.document?.fileName || msg.audio?.title || 'audio';
       await client.forwardMessages(dest, { messages: [msg.id], fromPeer: msg.peerId });
@@ -113,6 +125,7 @@ async function main(): Promise<void> {
       console.log(`🎵 ${new Date().toLocaleTimeString('fr-FR')} — transféré au bot SONORA (${origin}) : ${name}`);
     } catch (e: any) {
       forwarded.delete(key); // échoué : pourra être retenté au prochain rattrapage
+      if (uid) seenFiles.delete(uid);
       console.error('Erreur de transfert :', e?.message ?? e);
     }
   };
@@ -122,8 +135,10 @@ async function main(): Promise<void> {
     if (!sourceId) return;
     try {
       const recent: any[] = await client.getMessages(source, { limit: 20 });
+      const minDate = Math.floor(Date.now() / 1000) - CATCHUP_WINDOW_SEC;
       for (const msg of recent) {
         if (!msg?.message && !msg?.document && !msg?.audio) continue;
+        if (!msg.date || msg.date < minDate) continue; // trop vieux : ignoré
         const senderId = msg.senderId ? BigInt(msg.senderId.toString()) : null;
         if (!senderId || senderId !== sourceId) continue;
         if (!isAudioMsg(msg)) continue;

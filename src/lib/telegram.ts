@@ -156,6 +156,17 @@ async function importTgFile(user: SessionUser, chatId: number | string, meta: Tg
   }
 
   try {
+    // Doublon évident : ce fichier Telegram a déjà été importé (aucun téléchargement).
+    if (meta.fileId) {
+      const known = db.prepare('SELECT title, artist FROM tracks WHERE user_id = ? AND telegram_file_id = ?').get(user.id, meta.fileId) as
+        | { title: string; artist: string }
+        | undefined;
+      if (known) {
+        await tgSendMessage(chatId, `ℹ️ Déjà dans votre bibliothèque : 🎵 <b>${escapeHtml(known.title)}</b> — ${escapeHtml(known.artist)}`);
+        return;
+      }
+    }
+
     await tgSendMessage(chatId, '⏳ Réception du fichier…');
     const buffer = await downloadTelegramFile(meta.fileId);
     const name =
@@ -178,6 +189,11 @@ async function importTgFile(user: SessionUser, chatId: number | string, meta: Tg
       `✅ Ajouté à votre bibliothèque SONORA :\n🎵 <b>${escapeHtml(track.title)}</b> — ${escapeHtml(track.artist)}${dur}`
     );
   } catch (e: any) {
+    if (e instanceof ApiError && e.code === 'duplicate') {
+      // Pas une erreur : le fichier est déjà dans la bibliothèque.
+      await tgSendMessage(chatId, 'ℹ️ Cette musique est déjà dans votre bibliothèque SONORA.');
+      return;
+    }
     const msg = e instanceof ApiError ? e.message : 'Erreur inattendue pendant l’import.';
     logEvent('error', 'Import Telegram échoué', { error: String(e) });
     await tgSendMessage(chatId, `❌ Import impossible : ${escapeHtml(msg)}`);

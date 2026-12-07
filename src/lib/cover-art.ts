@@ -27,9 +27,9 @@ export async function fetchOnlineCover(title: string, artist: string): Promise<C
 
   let hit: CoverHit | null = null;
   try {
+    // Strictement « artiste + titre » : on ne cherche jamais le titre seul.
     hit =
       (await tryItunes(cleanArtist, cleanTitle)) ??
-      (await tryItunes('', cleanTitle)) ??
       (await tryDeezer(cleanArtist, cleanTitle));
   } catch (e) {
     logEvent('warn', 'Recherche de pochette échouée', { error: String(e) });

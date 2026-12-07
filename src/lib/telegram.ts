@@ -183,6 +183,12 @@ async function importTgFile(user: SessionUser, chatId: number | string, meta: Tg
       deferCover: true,
     });
 
+    // La pochette se cherche en arrière-plan : on lui laisse jusqu'à 4 s
+    // pour être prête avant la confirmation (au-delà, elle arrivera plus tard).
+    if (track.coverReady) {
+      await Promise.race([track.coverReady, new Promise((r) => setTimeout(r, 4000))]);
+    }
+
     const dur = track.durationSec ? ` (${Math.floor(track.durationSec / 60)}:${String(Math.floor(track.durationSec % 60)).padStart(2, '0')})` : '';
     await tgSendMessage(
       chatId,

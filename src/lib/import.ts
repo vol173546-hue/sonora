@@ -63,6 +63,8 @@ export interface ImportedTrack {
   format: string;
   sizeBytes: number;
   coverFound: boolean;
+  /** Promesse résolue quand la pochette différée est en place (ou échouée). */
+  coverReady?: Promise<void>;
 }
 
 const titleFromFilename = (name: string): string => {
@@ -147,15 +149,16 @@ export async function importAudioBuffer(opts: ImportOptions): Promise<ImportedTr
       coverPath = null;
     }
   }
+  let coverReady: Promise<void> | undefined;
   if (!coverPath && opts.deferCover) {
-    // Arrière-plan : l'utilisateur reçoit la confirmation tout de suite,
-    // la pochette (iTunes/Deezer) arrive quelques secondes plus tard.
-    void (async () => {
+    // Arrière-plan : l'utilisateur n'attend pas iTunes/Deezer, mais le bot
+    // peut attends la promesse quelques secondes avant sa confirmation.
+    coverReady = (async () => {
       try {
         const hit = await fetchOnlineCover(title, artist);
         if (hit) {
           const rel = writeCoverFile(id, hit.buffer, hit.ext);
-          db.prepare('UPDATE tracks SET cover_path = ?, updated_at = ? WHERE id = ? AND (cover_path IS NULL OR cover_path = "")').run(rel, Date.now(), id);
+          db.prepare('UPDATE tracks SET cover_path = ?, updated_at = ? WHERE id = ? AND (cover_path IS NULL OR cover_path = \'\')').run(rel, Date.now(), id);
         }
       } catch {
         /* silencieux : le bouton Pochettes permettra de retenter */
@@ -192,6 +195,7 @@ export async function importAudioBuffer(opts: ImportOptions): Promise<ImportedTr
     format: meta.format,
     sizeBytes: buffer.length,
     coverFound: !!coverPath,
+    coverReady,
   };
 }
 

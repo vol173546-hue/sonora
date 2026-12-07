@@ -59,7 +59,7 @@ function LibraryContent() {
         toast(res.message, 'info');
       } else if (res.updated > 0) {
         toast(`${res.updated} pochette(s) trouvée(s) en ligne`, 'success');
-        load(false, tab, sort, 1);
+        load(true, tab, sort, 1);
       } else {
         toast('Aucune pochette trouvée pour vos morceaux manquants', 'info');
       }
@@ -86,7 +86,16 @@ function LibraryContent() {
       setLoading(true);
       try {
         const res = await apiGet<Paged<TrackJSON>>(buildUrl(t, s, reset ? 1 : pg));
-        setTracks((prev) => (reset ? res.items : [...prev, ...res.items]));
+        setTracks((prev) => {
+          if (reset) {
+            // dédoublonnage défensif : la même réponse ne doit jamais afficher deux fois un morceau
+            const seen = new Set<string>();
+            return res.items.filter((t) => !seen.has(t.id) && seen.add(t.id));
+          }
+          // à l'ajout (pagination), on n'ajoute que les morceaux pas déjà affichés
+          const known = new Set(prev.map((t) => t.id));
+          return [...prev, ...res.items.filter((t) => !known.has(t.id))];
+        });
         setHasMore(res.hasMore);
         setTotal(res.total);
         if (reset) setPage(1);

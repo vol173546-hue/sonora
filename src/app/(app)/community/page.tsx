@@ -29,7 +29,14 @@ export default function CommunityPage() {
     setPosts((prev) => (reset ? null : prev));
     apiGet<{ items: PostJSON[]; hasMore: boolean }>(`/api/feed?tab=${t}&page=${pg}&limit=10`)
       .then((d) => {
-        setPosts((prev) => (reset ? d.items : [...(prev || []), ...d.items]));
+        setPosts((prev) => {
+          if (reset) {
+            const seen = new Set<string>();
+            return d.items.filter((p) => !seen.has(p.id) && seen.add(p.id));
+          }
+          const known = new Set((prev || []).map((p) => p.id));
+          return [...(prev || []), ...d.items.filter((p) => !known.has(p.id))];
+        });
         setHasMore(d.hasMore);
         setPage(pg);
       })

@@ -8,10 +8,21 @@ import { toast } from '@/stores/toast';
 
 const DISMISS_KEY = 'sonora.tgGate.dismissed';
 const CYBER_DONE_KEY = 'sonora.tgGate.cyberDone';
+const STEP2_SEEN_KEY = 'sonora.tgGate.step2Seen';
 
 const cyberAlreadyDone = (): boolean => {
   try {
     return localStorage.getItem(CYBER_DONE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** L'étape 2 s'affiche automatiquement une seule fois par navigateur :
+ * le serveur ne peut pas savoir si le bot Cyber (tierce partie) a été démarré. */
+const step2AlreadySeen = (): boolean => {
+  try {
+    return localStorage.getItem(STEP2_SEEN_KEY) === '1';
   } catch {
     return false;
   }
@@ -33,8 +44,11 @@ export function ConnectGate() {
       .then((s) => {
         setCyberBotUsername(s.cyberBotUsername || null);
         if (!s.configured) setState('off');
-        else if (s.linked && cyberAlreadyDone()) setState('off'); // tout est déjà fait
-        else if (s.linked) setState('step2'); // relié mais bot Cyber pas encore ouvert
+        else if (s.linked && (cyberAlreadyDone() || step2AlreadySeen())) setState('off'); // tout est déjà fait
+        else if (s.linked) {
+          try { localStorage.setItem(STEP2_SEEN_KEY, '1'); } catch { /* ignoré */ }
+          setState('step2'); // relié mais bot Cyber pas encore ouvert (une seule fois)
+        }
         else if (localStorage.getItem(DISMISS_KEY) === '1') setState('off');
         else setState('step1');
       })
@@ -51,9 +65,10 @@ export function ConnectGate() {
       try {
         const s = await apiGet<TelegramStatus>('/api/telegram/status');
         if (s.linked) {
-          if (cyberAlreadyDone()) {
+          if (cyberAlreadyDone() || step2AlreadySeen()) {
             setState('off');
           } else {
+            try { localStorage.setItem(STEP2_SEEN_KEY, '1'); } catch { /* ignoré */ }
             toast('Telegram connecté ✅', 'success');
             setState('step2');
           }

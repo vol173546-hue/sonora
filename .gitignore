@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 data/
+certificates/
 .env
 .env.local
 *.log

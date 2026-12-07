@@ -5,6 +5,8 @@
   "description": "SONORA — Plateforme musicale personnelle et communautaire",
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:https": "node scripts/make-certs.mjs && next dev --turbopack --experimental-https --experimental-https-key certificates/sonora-key.pem --experimental-https-cert certificates/sonora-cert.pem",
+    "certs": "node scripts/make-certs.mjs --force",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

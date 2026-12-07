@@ -118,8 +118,18 @@ export function ConnectGate() {
             <div>
               <p className="font-display font-semibold text-xl">Connectez votre compte Telegram</p>
               <p className="text-sm text-muted mt-1.5">
-                Recherchez des musiques et recevez-les dans le bot, ou transférez-y vos fichiers
-                audio : tout arrive dans votre bibliothèque SONORA.
+                SONORA fonctionne avec <strong className="text-ink">deux bots</strong> :
+              </p>
+              <div className="text-sm text-muted mt-2 text-left flex flex-col gap-2 bg-raised rounded-xl p-3 border border-line">
+                <p className="flex gap-2"><span className="text-accent shrink-0">1.</span>
+                  <span><strong className="text-ink">Bot SONORA</strong> — relie votre compte à l'application (une seule fois).</span>
+                </p>
+                <p className="flex gap-2"><span className="text-accent shrink-0">2.</span>
+                  <span><strong className="text-ink">Bot Cyber</strong> — recherchez-y n'importe quelle musique ; les fichiers reçus arrivent automatiquement dans votre bibliothèque SONORA via le pont Telegram.</span>
+                </p>
+              </div>
+              <p className="text-xs text-muted mt-2">
+                Vous devrez vous connecter aux deux bots avec votre compte Telegram.
               </p>
             </div>
             <button className="btn btn-accent w-full justify-center" onClick={connect}>

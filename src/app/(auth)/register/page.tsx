@@ -58,6 +58,11 @@ export default function RegisterPage() {
           <input className="input" type="password" value={form.confirm} onChange={set('confirm')} required autoComplete="new-password" />
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}
+        <p className="text-xs text-muted text-center">
+          En créant un compte, vous acceptez les{' '}
+          <Link href="/legal/terms" className="underline hover:text-ink" target="_blank">conditions générales d'utilisation</Link>{' '}
+          et vous confirmez n'importer que des fichiers dont vous détenez les droits.
+        </p>
         <button className="btn btn-accent w-full !py-2.5" disabled={loading}>
           {loading ? <Spinner size={16} /> : 'Créer mon compte'}
         </button>

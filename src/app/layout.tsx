@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ToastContainer } from '@/components/ui';
+import { SplashGate } from '@/components/splash-gate';
+import { SwRegister } from '@/components/sw-register';
 
 export const metadata: Metadata = {
   title: { default: 'SONORA — Votre musique, votre communauté', template: '%s · SONORA' },
@@ -30,8 +32,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen">
+        <SplashGate />
         {children}
         <ToastContainer />
+        <SwRegister />
       </body>
     </html>
   );

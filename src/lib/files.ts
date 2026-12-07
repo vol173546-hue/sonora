@@ -38,6 +38,14 @@ export function writeAvatarFile(userId: string, buffer: Buffer, ext: string): st
   return rel;
 }
 
+/** Bannière de couverture de profil (stockée avec les pochettes, préfixée user-). */
+export function writeUserCoverFile(userId: string, buffer: Buffer, ext: string): string {
+  ensureDirs();
+  const rel = path.join('covers', `user-${userId}${ext}`);
+  fs.writeFileSync(abs(rel), buffer);
+  return rel;
+}
+
 export function deleteQuiet(rel: string | null | undefined): void {
   if (!rel) return;
   try {

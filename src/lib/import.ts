@@ -7,6 +7,7 @@ import { getSettings } from './settings';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { AUDIO_EXT_MIME } from './config';
+import { fetchOnlineCover } from './cover-art';
 
 export interface TrackRow {
   id: string;
@@ -139,11 +140,19 @@ export async function importAudioBuffer(opts: ImportOptions): Promise<ImportedTr
     throw new ApiError("Échec de l'écriture du fichier sur le disque.", 500, 'storage_failed');
   }
 
-  // 5. Pochette
+  // 5. Pochette — intégrée au fichier, sinon recherche automatique en ligne
   let coverPath: string | null = null;
   if (meta.cover) {
     try {
       coverPath = writeCoverFile(id, meta.cover.buffer, meta.cover.ext);
+    } catch {
+      coverPath = null;
+    }
+  }
+  if (!coverPath) {
+    try {
+      const hit = await fetchOnlineCover(title, artist);
+      if (hit) coverPath = writeCoverFile(id, hit.buffer, hit.ext);
     } catch {
       coverPath = null;
     }

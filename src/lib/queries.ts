@@ -114,6 +114,7 @@ export interface UserPublicJSON {
   displayName: string;
   bio: string;
   avatarUrl: string | null;
+  coverUrl?: string | null;
   createdAt: number;
   followers: number;
   following: number;
@@ -134,6 +135,7 @@ export function userPublicJSON(u: any, viewer: SessionUser | null): UserPublicJS
     displayName: u.display_name || u.username,
     bio: u.bio || '',
     avatarUrl: u.avatar_path ? `/api/users/${u.username}/avatar?v=${u.created_at}` : null,
+    coverUrl: u.cover_path ? `/api/users/${u.username}/cover?v=${u.updated_at ?? u.created_at}` : null,
     createdAt: u.created_at,
     followers,
     following,

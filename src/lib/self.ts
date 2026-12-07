@@ -6,6 +6,10 @@ import { getStorageUsedBytes, getStorageLimitBytes } from './import';
 export function selfJSON(user: SessionUser) {
   const used = getStorageUsedBytes(user.id);
   const limit = getStorageLimitBytes(user.id, user.storageLimitBytes);
+  const extra = db
+    .prepare('SELECT cover_path, updated_at, created_at FROM users WHERE id = ?')
+    .get(user.id) as any;
+  const coverStamp = extra?.updated_at || extra?.created_at || user.createdAt;
   return {
     id: user.id,
     username: user.username,
@@ -14,6 +18,7 @@ export function selfJSON(user: SessionUser) {
     bio: user.bio,
     role: user.role,
     avatarUrl: user.avatarPath ? `/api/auth/avatar?v=${user.createdAt}` : null,
+    coverUrl: extra?.cover_path ? `/api/users/${user.username}/cover?v=${coverStamp}` : null,
     createdAt: user.createdAt,
     storage: { usedBytes: used, limitBytes: limit },
     telegram: {

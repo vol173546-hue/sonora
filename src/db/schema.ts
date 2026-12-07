@@ -194,3 +194,8 @@ CREATE TABLE IF NOT EXISTS app_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_logs_created ON app_logs(created_at DESC);
 `;
+
+// V2 : bannière de couverture de profil
+export const SCHEMA_V2 = /* sql */ `
+ALTER TABLE users ADD COLUMN cover_path TEXT;
+`;

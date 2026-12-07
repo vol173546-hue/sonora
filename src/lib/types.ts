@@ -52,6 +52,7 @@ export interface UserPublicJSON {
   displayName: string;
   bio: string;
   avatarUrl: string | null;
+  coverUrl?: string | null;
   createdAt: number;
   followers: number;
   following: number;
@@ -98,6 +99,7 @@ export interface SelfJSON {
   bio: string;
   role: 'user' | 'admin' | string;
   avatarUrl: string | null;
+  coverUrl?: string | null;
   createdAt: number;
   storage: { usedBytes: number; limitBytes: number };
   telegram: { linked: boolean; username: string | null };

@@ -177,10 +177,10 @@ async function main(): Promise<void> {
     }
   }, new NewMessage({}));
 
-  // Rattrapage au démarrage (messages manqués pendant l'arrêt) puis toutes les 60 s
-  // : un seul clic suffit, même si la connexion a lâché au moment de l'envoi.
-  setTimeout(() => void catchUp(), 5000);
-  setInterval(() => void catchUp(), 60000);
+  // Rattrapage au démarrage (messages manqués pendant l'arrêt) puis toutes les 15 s
+  // : même si la connexion a lâché au moment de l'envoi, la musique arrive vite.
+  setTimeout(() => void catchUp(), 3000);
+  setInterval(() => void catchUp(), 15000);
 
   // Watchdog : si aucune opération Telegram n'aboutit pendant 5 minutes
   // (sockets morts après un changement de réseau), on quitte proprement —

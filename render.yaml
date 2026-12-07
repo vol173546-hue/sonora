@@ -1,0 +1,43 @@
+# Blueprint Render — déploiement SONORA en un clic.
+# Nouveau → Blueprint → choisir ce dépôt : tout est préconfiguré.
+#
+# ⚠️ Le disque persistant (base SQLite + fichiers audio) nécessite le plan
+# Starter ($7/mois). En plan Free, l'app fonctionne mais les données sont
+# effacées à chaque redémarrage/redéploiement.
+
+services:
+  - type: web
+    name: sonora
+    runtime: node
+    plan: starter
+    region: frankfurt    # le plus proche de la France ; modifiable
+    branch: main
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Données persistantes (SQLite + audio + pochettes) sur le disque Render
+      - key: SONORA_DATA_DIR
+        value: /var/data/sonora
+      # URL publique — à renseigner après le premier déploiement
+      # (ex. https://sonora-xxxx.onrender.com) puis redéployer
+      - key: APP_URL
+        sync: false
+      # Telegram — vos valeurs du .env local
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_CYBER_BOT_USERNAME
+        sync: false
+      # Secret anti-falsification du webhook (généré automatiquement)
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+
+    disk:
+      name: sonora-data
+      mountPath: /var/data/sonora
+      sizeGB: 1

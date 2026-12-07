@@ -35,6 +35,8 @@ async function tgApi<T = any>(method: string, payload?: Record<string, unknown>)
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload || {}),
+    // Réseau capricieux : jamais d'appel qui reste coincé indéfiniment.
+    signal: AbortSignal.timeout(30000),
   });
   const data = await res.json().catch(() => null);
   if (!data?.ok) {
@@ -134,9 +136,17 @@ async function downloadTelegramFile(fileId: string): Promise<Buffer> {
   const file = await tgApi<{ file_path?: string }>('getFile', { file_id: fileId });
   if (!file.file_path) throw new ApiError('Fichier Telegram inaccessible.', 502, 'telegram_error');
   const url = `https://api.telegram.org/file/bot${TELEGRAM_BOT_TOKEN}/${file.file_path}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new ApiError(`Téléchargement du fichier impossible (HTTP ${res.status}).`, 502, 'telegram_error');
-  return Buffer.from(await res.arrayBuffer());
+  // Deux tentatives de 60 s max : un réseau qui stalle ne bloque plus l'import
+  // (et surtout pas les imports suivants, traités ensuite).
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(60000) });
+      if (!res.ok) throw new ApiError(`Téléchargement du fichier impossible (HTTP ${res.status}).`, 502, 'telegram_error');
+      return Buffer.from(await res.arrayBuffer());
+    } catch (e) {
+      if (attempt >= 2) throw e;
+    }
+  }
 }
 
 async function importTgFile(user: SessionUser, chatId: number | string, meta: TgFileMeta): Promise<void> {

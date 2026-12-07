@@ -10,6 +10,7 @@ import {
 import { newId, newToken } from './ids';
 import { SessionUser, findUserByTelegramId } from './session';
 import { importAudioBuffer } from './import';
+import { searchExternalTracks, searchSourceName, ExternalTrack } from './music-source';
 import { getSettings } from './settings';
 import { logEvent } from './log';
 
@@ -48,6 +49,36 @@ async function tgSendMessage(chatId: string | number, text: string): Promise<voi
     await tgApi('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML' });
   } catch (e) {
     logEvent('warn', 'Envoi message Telegram échoué', { error: String(e) });
+  }
+}
+
+/** Envoi d'un fichier audio (upload multipart) — pour restituer les résultats de recherche. */
+async function tgSendAudio(
+  chatId: string | number,
+  buffer: Buffer,
+  filename: string,
+  title?: string,
+  performer?: string
+): Promise<boolean> {
+  try {
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('audio', new Blob([new Uint8Array(buffer)], { type: 'audio/mpeg' }), filename);
+    if (title) form.append('title', title);
+    if (performer) form.append('performer', performer);
+    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendAudio`, {
+      method: 'POST',
+      body: form,
+    });
+    const data = await res.json().catch(() => null);
+    if (!data?.ok) {
+      logEvent('warn', 'sendAudio échoué', { description: data?.description || `HTTP ${res.status}` });
+      return false;
+    }
+    return true;
+  } catch (e) {
+    logEvent('warn', 'sendAudio échoué', { error: String(e) });
+    return false;
   }
 }
 
@@ -167,6 +198,87 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/* ================= Recherche musicale dans le bot ================= */
+
+const SEARCH_TTL_MS = 15 * 60 * 1000;
+/** Derniers résultats par conversation (processus unique : worker local ou serveur webhook). */
+const chatSearch = new Map<string, { results: ExternalTrack[]; at: number }>();
+
+function rememberSearch(chatId: string | number, results: ExternalTrack[]): void {
+  // purge légère des vieilles entrées
+  const now = Date.now();
+  for (const [k, v] of chatSearch) if (now - v.at > SEARCH_TTL_MS) chatSearch.delete(k);
+  chatSearch.set(String(chatId), { results, at: now });
+}
+
+function takeSelection(chatId: string | number, text: string): ExternalTrack | null {
+  const entry = chatSearch.get(String(chatId));
+  if (!entry || Date.now() - entry.at > SEARCH_TTL_MS) {
+    if (entry) chatSearch.delete(String(chatId));
+    return null;
+  }
+  const m = text.match(/^([0-9]{1,2})$/);
+  if (!m) return null;
+  const idx = Number(m[1]) - 1;
+  if (idx < 0 || idx >= entry.results.length) return null;
+  return entry.results[idx];
+}
+
+async function handleBotSearch(user: SessionUser, chatId: string | number, query: string): Promise<void> {
+  await tgSendMessage(chatId, `🔎 Recherche de « ${escapeHtml(query)} »…`);
+  let results: ExternalTrack[] = [];
+  try {
+    results = await searchExternalTracks(query, 5);
+  } catch (e) {
+    logEvent('error', 'Recherche bot échouée', { error: String(e) });
+    await tgSendMessage(chatId, '❌ La recherche est indisponible pour le moment. Réessayez plus tard.');
+    return;
+  }
+  if (results.length === 0) {
+    await tgSendMessage(chatId, `Aucun résultat pour « ${escapeHtml(query)} ».\nEssayez d'autres mots-clés, ou envoyez directement un fichier audio.`);
+    return;
+  }
+  rememberSearch(chatId, results);
+  const lines = results
+    .map((r, i) => `${i + 1}. <b>${escapeHtml(r.title)}</b> — ${escapeHtml(r.artist)}`)
+    .join('\n');
+  await tgSendMessage(
+    chatId,
+    `🎵 Résultats — ${searchSourceName()} :\n\n${lines}\n\nRépondez avec le numéro (1-${results.length}) : vous recevrez le MP3 et il sera ajouté à votre bibliothèque SONORA.`
+  );
+}
+
+async function deliverSelection(user: SessionUser, chatId: string | number, track: ExternalTrack): Promise<void> {
+  try {
+    await tgSendMessage(chatId, `⏳ Préparation de « ${escapeHtml(track.title)} »…`);
+    const res = await fetch(track.downloadUrl, { redirect: 'follow' });
+    if (!res.ok) throw new ApiError(`Téléchargement impossible (HTTP ${res.status}).`, 502, 'download_failed');
+    const buffer = Buffer.from(await res.arrayBuffer());
+    if (buffer.length > TELEGRAM_BOTAPI_DOWNLOAD_LIMIT) {
+      await tgSendMessage(chatId, '⚠️ Ce fichier dépasse 20 Mo (limite de l\'API Bot).');
+      return;
+    }
+    const clean = (s: string) => s.replace(/[\\/:*?"<>|]/g, '').slice(0, 120).trim() || 'inconnu';
+    const filename = `${clean(track.artist)} - ${clean(track.title)}.mp3`;
+    const imported = await importAudioBuffer({
+      userId: user.id,
+      buffer,
+      originalName: filename,
+      source: 'telegram-search',
+      fallback: { title: track.title, artist: track.artist },
+    });
+    const sent = await tgSendAudio(chatId, buffer, filename, track.title, track.artist);
+    await tgSendMessage(
+      chatId,
+      `✅ <b>${escapeHtml(imported.title)}</b> — ${escapeHtml(imported.artist)} ajouté à votre bibliothèque SONORA.${sent ? '\n🎧 Le fichier est au-dessus ↑' : ''}`
+    );
+  } catch (e: any) {
+    const msg = e instanceof ApiError ? e.message : 'Erreur inattendue pendant l’import.';
+    logEvent('error', 'Livraison recherche Telegram échouée', { error: String(e) });
+    await tgSendMessage(chatId, `❌ ${escapeHtml(msg)}`);
+  }
+}
+
 /* ================= Gestion des updates ================= */
 
 export async function handleTelegramUpdate(update: any): Promise<void> {
@@ -216,14 +328,28 @@ export async function handleTelegramUpdate(update: any): Promise<void> {
     if (text.startsWith('/help')) {
       await tgSendMessage(
         chatId,
-        '🤖 <b>Bot SONORA</b>\n• <code>/start CODE</code> — lier votre compte\n• Envoyez ou transférez un <b>fichier audio</b> — il est importé dans votre bibliothèque\n\nNote : l’API Bot de Telegram limite le téléchargement aux fichiers ≤ 20 Mo.'
+        '🤖 <b>Bot SONORA</b>\n• Envoyez le <b>nom d’une musique</b> — je vous propose des résultats, répondez avec un numéro pour recevoir le MP3 (ajouté à votre bibliothèque)\n• Envoyez ou transférez un <b>fichier audio</b> — il est importé dans votre bibliothèque\n• <code>/start CODE</code> — lier votre compte\n\nNote : l’API Bot de Telegram limite le téléchargement aux fichiers ≤ 20 Mo.'
       );
       return;
     }
+    // Sélection d'un résultat de recherche précédent (« 1 », « 2 »…)
+    const selection = takeSelection(chatId, text);
+    if (selection) {
+      if (!user) {
+        await tgSendMessage(chatId, '🔗 Votre compte n’est pas encore lié : envoyez-moi <code>/start CODE</code> (code généré dans SONORA → Telegram).');
+        return;
+      }
+      await deliverSelection(user, chatId, selection);
+      return;
+    }
     if (user) {
-      await tgSendMessage(chatId, "Envoyez-moi un fichier audio pour l'importer. Tapez /help pour l'aide.");
+      // Tout autre texte = recherche musicale
+      await handleBotSearch(user, chatId, text);
     } else {
-      await tgSendMessage(chatId, 'Votre compte n’est pas encore lié. Tapez /start pour commencer.');
+      await tgSendMessage(
+        chatId,
+        '🔗 Votre compte n’est pas encore lié à SONORA.\n1️⃣ Ouvrez SONORA → la connexion Telegram vous est proposée à l’arrivée (ou dans Paramètres)\n2️⃣ Appuyez sur « Se connecter avec Telegram »\n3️⃣ Appuyez sur DÉMARRER ici\nEnsuite : envoyez-moi un nom de musique ou un fichier audio.'
+      );
     }
     return;
   }

@@ -45,7 +45,7 @@ export interface ImportOptions {
   userId: string;
   buffer: Buffer;
   originalName: string;
-  source?: 'upload' | 'telegram';
+  source?: string;
   fallback?: ImportFallbackMeta;
   telegramFileId?: string | null;
   skipDuplicateCheck?: boolean;

@@ -91,7 +91,8 @@ Le seed génère 12 morceaux réels (WAV synthétisés), des pochettes, playlist
 
 1. **Lier son compte** : depuis `Paramètres → Telegram` (ou la page `/telegram`), l'utilisateur appuie sur **« Se connecter avec Telegram »** : SONORA génère un code à usage unique (valable 24 h) et ouvre directement le bot dans Telegram (`https://t.me/<bot>?start=<code>`). L'utilisateur appuie sur **DÉMARRER** dans Telegram ; la liaison se fait automatiquement et la page se met à jour seule (un code manuel `/start CODE` reste disponible en secours). La page affiche l'état de la liaison et permet de la révoquer.
 2. **Recevoir les fichiers** : l'utilisateur **transfère** (ou partage) un fichier audio au bot SONORA depuis n'importe quelle conversation Telegram. Le bot télécharge l'audio via l'API Bot, l'importe dans la bibliothèque du compte lié (métadonnées extraites, doublons détectés) et confirme. Les messages sans audio reçoivent une réponse explicative.
-3. **Import manuel** : les fichiers MP3 reçus de votre bot existant peuvent aussi être glissés dans la page d'import SONORA.
+3. **Rechercher des musiques dans le bot** : envoyez un nom de musique au bot SONORA — il propose jusqu'à 5 résultats ; répondez avec un numéro (1-5) pour recevoir le MP3 dans la conversation **et** l'ajouter automatiquement à votre bibliothèque. Source des résultats : **Jamendo** (musique libre, si `JAMENDO_CLIENT_ID` est configuré) sinon **Internet Archive** (domaine public, sans clé). Ces sources légales ne couvrent pas le catalogue commercial ; pour brancher une autre source, étendez `src/lib/music-source.ts` (point d'extension prévu).
+4. **Import manuel** : les fichiers MP3 reçus de votre bot existant peuvent aussi être glissés dans la page d'import SONORA.
 
 ### Limites réelles (documentées, non contournables)
 

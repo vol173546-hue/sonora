@@ -316,3 +316,24 @@ input[type='range'].slider:hover::-webkit-slider-thumb { opacity: 1; }
 input[type='range'].slider::-moz-range-thumb {
   width: 11px; height: 11px; border-radius: 50%; border: none; background: #fff;
 }
+
+/* --- Mobile : éléments légèrement plus compacts + plus de respiration --- */
+@media (max-width: 767px) {
+  html {
+    font-size: 14.5px;
+  }
+  /* Les sections respireront davantage : gaps et marges élargis */
+  .flex.flex-col.gap-6 { gap: 1.75rem; }
+  .flex.flex-col.gap-8 { gap: 2.25rem; }
+  .card.p-5 { padding: 1.15rem; }
+}
+
+/* --- Page légale (CGU) --- */
+.prose-sonora { line-height: 1.7; }
+.prose-sonora h2 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 1.5rem 0 0.5rem;
+}
+.prose-sonora p { margin: 0.5rem 0; color: var(--ink); opacity: 0.9; font-size: 0.92rem; }

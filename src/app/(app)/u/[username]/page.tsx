@@ -68,24 +68,35 @@ export default function ProfilePage() {
     <div className="flex flex-col gap-6 anim-fade-up">
       {/* En-tête */}
       <header className="card overflow-hidden">
-        <div className="h-28" style={{ background: 'linear-gradient(120deg, var(--accent), var(--accent-2))', opacity: 0.85 }} />
-        <div className="px-5 pb-5 flex flex-col md:flex-row md:items-end gap-4 -mt-10">
-          <Avatar src={profile.avatarUrl} name={profile.displayName} size={84} className="ring-4 ring-surface" />
-          <div className="flex-1 min-w-0">
+        {profile.coverUrl ? (
+          <div
+            className="h-36 sm:h-44 bg-cover bg-center"
+            style={{ backgroundImage: `url(${profile.coverUrl})` }}
+            role="img"
+            aria-label={`Bannière de ${profile.displayName}`}
+          />
+        ) : (
+          <div className="h-36 sm:h-44" style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015))' }} />
+        )}
+        <div className="px-5 pb-5 flex flex-col md:flex-row md:items-end gap-4 -mt-12 md:-mt-14">
+          <Avatar src={profile.avatarUrl} name={profile.displayName} size={88} className="ring-4 ring-surface shrink-0" />
+          <div className="flex-1 min-w-0 md:pb-1">
             <h1 className="font-display font-extrabold text-2xl">{profile.displayName}</h1>
             <p className="text-sm text-muted">@{profile.username}</p>
             <p className="text-xs text-muted flex items-center gap-1 mt-1">
               <Calendar size={12} /> Inscrit en {fmtDate(profile.createdAt)}
             </p>
           </div>
-          {!isSelf && (
-            <button className={`btn ${profile.isFollowing ? 'btn-solid' : 'btn-accent'}`} onClick={toggleFollow}>
-              {profile.isFollowing ? <><UserCheck size={16} /> Suivi</> : <><UserPlus size={16} /> Suivre</>}
-            </button>
-          )}
-          {isSelf && (
-            <a href="/settings" className="btn btn-ghost">Modifier mon profil</a>
-          )}
+          <div className="flex gap-2 md:pb-1">
+            {!isSelf && (
+              <button className={`btn ${profile.isFollowing ? 'btn-solid' : 'btn-accent'}`} onClick={toggleFollow}>
+                {profile.isFollowing ? <><UserCheck size={16} /> Suivi</> : <><UserPlus size={16} /> Suivre</>}
+              </button>
+            )}
+            {isSelf && (
+              <a href="/settings" className="btn btn-ghost">Modifier mon profil</a>
+            )}
+          </div>
         </div>
         <div className="px-5 pb-5 flex flex-wrap gap-6 text-sm">
           <span><strong>{profile.followers}</strong> <span className="text-muted">abonnés</span></span>

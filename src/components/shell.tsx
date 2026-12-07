@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { SelfJSON, PlaylistJSON } from '@/lib/types';
 import { apiGet } from '@/lib/fetcher';
-import { Logo, Avatar, PopMenu, ThemeToggle } from '@/components/ui';
+import { Logo, Avatar, PopMenu } from '@/components/ui';
 import { AudioEngine } from '@/components/player/audio-engine';
 import { PlayerBar } from '@/components/player/player-bar';
 import { NowPlaying } from '@/components/player/now-playing';
@@ -145,7 +145,6 @@ export function AppShell({ self, children }: { self: SelfJSON; children: React.R
               <span className="truncate">Rechercher…</span>
             </Link>
             <div className="ml-auto flex items-center gap-2">
-              <ThemeToggle compact />
               <PopMenu
                 button={
                   <button className="flex items-center gap-2 bg-raised border border-line rounded-full pl-1 pr-3 py-1 hover:border-accent/40 transition-colors">

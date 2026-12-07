@@ -2,13 +2,14 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Music, ListMusic, Heart, Clock, Disc3, Mic2, LayoutGrid, List, Plus, Play } from 'lucide-react';
+import { Music, ListMusic, Heart, Clock, Disc3, Mic2, LayoutGrid, List, Plus, Play, ImageIcon } from 'lucide-react';
 import { TrackJSON, PlaylistJSON, AlbumItem, ArtistItem, Paged } from '@/lib/types';
-import { apiGet } from '@/lib/fetcher';
+import { apiGet, apiPost } from '@/lib/fetcher';
 import { Spinner, EmptyState, PopMenu, Cover } from '@/components/ui';
 import { TrackList } from '@/components/tracks/track-list';
 import { PlaylistGrid, EntityCard } from '@/components/tracks/track-grid';
 import { usePlayer } from '@/stores/player';
+import { toast } from '@/stores/toast';
 
 const TABS = [
   { id: 'tracks', label: 'Tous', icon: Music },
@@ -45,7 +46,28 @@ function LibraryContent() {
   const [albums, setAlbums] = useState<AlbumItem[] | null>(null);
   const [artists, setArtists] = useState<ArtistItem[] | null>(null);
   const [view, setView] = useState<'list' | 'grid'>('list');
+  const [fetchingCovers, setFetchingCovers] = useState(false);
   const p = usePlayer.getState();
+
+  const fetchCovers = async () => {
+    setFetchingCovers(true);
+    try {
+      const res = await apiPost<{ updated: number; failed: number; remaining: number; message?: string }>('/api/tracks/fetch-covers');
+      if (res.message) {
+        toast(res.message, 'info');
+      } else if (res.updated > 0) {
+        toast(`${res.updated} pochette(s) trouvée(s) en ligne`, 'success');
+        load(false, tab, sort, 1);
+      } else {
+        toast('Aucune pochette trouvée pour vos morceaux manquants', 'info');
+      }
+      if (res.remaining > 0) toast(`${res.remaining} morceau(x) encore sans pochette — relancez pour continuer`, 'info');
+    } catch (e: any) {
+      toast(e.message, 'error');
+    } finally {
+      setFetchingCovers(false);
+    }
+  };
 
   const isTrackTab = ['tracks', 'recent', 'recent_played', 'favorites'].includes(tab);
 
@@ -114,6 +136,10 @@ function LibraryContent() {
               </div>
             </>
           )}
+          <button className="btn btn-ghost btn-sm" onClick={fetchCovers} disabled={fetchingCovers}
+            title="Chercher en ligne une pochette pour les morceaux qui n'en ont pas">
+            {fetchingCovers ? <Spinner size={14} /> : <ImageIcon size={15} />} Pochettes
+          </button>
           <button className="btn btn-accent btn-sm" onClick={() => router.push('/upload')}>
             <Plus size={15} /> Importer
           </button>

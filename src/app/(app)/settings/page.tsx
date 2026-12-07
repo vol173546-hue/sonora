@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, AlertTriangle, KeyRound, Send, Trash2 } from 'lucide-react';
-import { apiPatch, apiPostForm, apiPost, uploadWithProgress } from '@/lib/fetcher';
-import { Spinner, Avatar, Modal, ThemeToggle } from '@/components/ui';
+import { Save, AlertTriangle, KeyRound, Send, Trash2, Sun, Moon, ImageIcon } from 'lucide-react';
+import { apiPatch, apiPostForm, apiPost, apiDelete } from '@/lib/fetcher';
+import { Spinner, Avatar, Modal } from '@/components/ui';
 import { TelegramFlow } from '@/components/telegram/flow';
 import { useSession } from '@/hooks/use-session';
 import { toast } from '@/stores/toast';
@@ -17,9 +17,20 @@ export default function SettingsPage() {
   const [bio, setBio] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [savingPw, setSavingPw] = useState(false);
+
+  const [dark, setDark] = useState(true);
+  useEffect(() => {
+    setDark(document.documentElement.classList.contains('dark'));
+  }, []);
+  const setTheme = (next: boolean) => {
+    setDark(next);
+    document.documentElement.classList.toggle('dark', next);
+    try { localStorage.setItem('sonora-theme', next ? 'dark' : 'light'); } catch { /* ignore */ }
+  };
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -55,6 +66,28 @@ export default function SettingsPage() {
       await apiPostForm('/api/auth/avatar', fd);
       await refresh();
       toast('Photo de profil mise à jour', 'success');
+    } catch (e: any) {
+      toast(e.message, 'error');
+    }
+  };
+
+  const uploadCover = async (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      await apiPostForm(`/api/users/${self.username}/cover`, fd);
+      await refresh();
+      toast('Bannière mise à jour', 'success');
+    } catch (e: any) {
+      toast(e.message, 'error');
+    }
+  };
+
+  const removeCover = async () => {
+    try {
+      await apiDelete(`/api/users/${self.username}/cover`);
+      await refresh();
+      toast('Bannière supprimée', 'success');
     } catch (e: any) {
       toast(e.message, 'error');
     }
@@ -98,6 +131,23 @@ export default function SettingsPage() {
       {/* Profil */}
       <section className="card p-5">
         <h2 className="font-display font-semibold mb-4">Profil</h2>
+        <p className="text-xs uppercase tracking-widest text-muted mb-2">Bannière de profil</p>
+        <div
+          className="h-28 rounded-xl mb-3 bg-cover bg-center border border-line"
+          style={{ backgroundImage: self.coverUrl ? `url(${self.coverUrl})` : undefined, background: self.coverUrl ? undefined : 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015))' }}
+        />
+        <div className="flex items-center gap-2 mb-5">
+          <input ref={coverInputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
+            onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])} />
+          <button className="btn btn-ghost btn-sm" onClick={() => coverInputRef.current?.click()}>
+            <ImageIcon size={14} /> {self.coverUrl ? 'Changer la bannière' : 'Ajouter une bannière'}
+          </button>
+          {self.coverUrl && (
+            <button className="btn btn-ghost btn-sm text-danger" onClick={removeCover}>Retirer</button>
+          )}
+          <span className="text-xs text-muted">JPG/PNG/WEBP · 8 Mo max</span>
+        </div>
+        <p className="text-xs uppercase tracking-widest text-muted mb-2">Photo de profil</p>
         <div className="flex items-center gap-4 mb-4">
           <Avatar src={self.avatarUrl} name={self.displayName} size={64} />
           <div>
@@ -138,10 +188,20 @@ export default function SettingsPage() {
               <div className="h-full rounded-full" style={{ width: `${storagePct}%`, background: 'linear-gradient(90deg, var(--accent), var(--accent-2))' }} />
             </div>
           </div>
-          <div className="flex items-center gap-3 mt-2">
-            <span className="text-muted text-sm">Apparence</span>
-            <ThemeToggle />
-          </div>
+        </div>
+      </section>
+
+      {/* Apparence */}
+      <section className="card p-5">
+        <h2 className="font-display font-semibold mb-4 flex items-center gap-2">{dark ? <Moon size={17} /> : <Sun size={17} />} Apparence</h2>
+        <p className="text-sm text-muted mb-3">Choisissez le thème de l'application.</p>
+        <div className="flex gap-2">
+          <button className={`btn btn-sm ${dark ? 'btn-ghost' : 'btn-accent'}`} onClick={() => setTheme(false)} aria-pressed={!dark}>
+            <Sun size={15} /> Clair
+          </button>
+          <button className={`btn btn-sm ${dark ? 'btn-accent' : 'btn-ghost'}`} onClick={() => setTheme(true)} aria-pressed={dark}>
+            <Moon size={15} /> Sombre
+          </button>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Heart, SkipBack, SkipForward, Play, Pause, Shuffle, Repeat, Repeat1, Volume2, VolumeX, ListMusic, ChevronUp, MoreHorizontal } from 'lucide-react';
+import { Heart, SkipBack, SkipForward, Play, Pause, Shuffle, Repeat, Repeat1, Volume2, VolumeX, ListMusic, MoreHorizontal } from 'lucide-react';
 import { useCallback } from 'react';
 import { usePlayer, currentTrackSelector } from '@/stores/player';
 import { Cover, Equalizer, PopMenu } from '@/components/ui';
@@ -55,104 +55,102 @@ export function PlayerBar() {
 
   if (!track) {
     return (
-      <div className="fixed bottom-0 inset-x-0 z-40 h-[72px] border-t border-line bg-surface/95 backdrop-blur hidden md:flex items-center justify-center text-sm text-muted">
-        Sélectionnez un morceau pour commencer l'écoute
+      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 hidden md:flex glass rounded-full shadow-2xl h-12 px-6 items-center text-sm text-muted whitespace-nowrap">
+        Sélectionnez un morceau pour lancer l'écoute
       </div>
     );
   }
 
   const RepeatIcon = repeat === 'one' ? Repeat1 : Repeat;
+  const dur = duration || track.durationSec;
 
   return (
     <>
-      {/* ===== Barre desktop ===== */}
-      <div className="fixed bottom-0 inset-x-0 z-40 h-[72px] border-t border-line bg-surface/95 backdrop-blur-md hidden md:flex items-center gap-4 px-4">
-        {/* Morceau en cours */}
-        <button className="flex items-center gap-3 w-64 min-w-0 text-left group" onClick={() => p.setNowPlayingOpen(true)}>
-          <div className="relative shrink-0">
-            <Cover src={track.coverUrl} seed={track.id + track.title} className="w-12 h-12" rounded="rounded-lg" iconSize={20} />
-            <span className="absolute inset-0 rounded-lg bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <ChevronUp size={16} className="text-white" />
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium truncate hover:underline">{track.title}</p>
-            <p className="text-xs text-muted truncate">{track.artist}</p>
-          </div>
-        </button>
-
-        <button
-          className={`p-1.5 rounded-full ${track.isFavorite ? 'text-accent2' : 'text-muted hover:text-ink'}`}
-          onClick={toggleFavorite}
-          aria-label="Favori"
-        >
-          <Heart size={17} fill={track.isFavorite ? 'currentColor' : 'none'} />
-        </button>
-
-        {/* Contrôles */}
-        <div className="flex-1 flex flex-col items-center gap-1">
-          <div className="flex items-center gap-3">
-            <button className={`p-1.5 rounded-full ${shuffle ? 'text-accent' : 'text-muted hover:text-ink'}`} onClick={p.toggleShuffle} aria-label="Lecture aléatoire">
-              <Shuffle size={16} />
-            </button>
-            <button className="p-1.5 text-muted hover:text-ink" onClick={p.prev} aria-label="Précédent">
+      {/* ===== Pilule flottante (desktop) ===== */}
+      <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden md:block w-[min(920px,94vw)] glass rounded-full shadow-2xl">
+        <div className="flex items-center gap-2 h-[72px] px-3">
+          {/* Transport */}
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button className="icon-orb" onClick={p.prev} aria-label="Précédent">
               <SkipBack size={18} fill="currentColor" />
             </button>
             <button
-              className="w-10 h-10 rounded-full flex items-center justify-center text-white shadow-lg"
+              className="w-11 h-11 mx-0.5 rounded-full flex items-center justify-center text-white shadow-lg shrink-0"
               style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
               onClick={p.toggle}
               aria-label={isPlaying ? 'Pause' : 'Lecture'}
             >
               {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
             </button>
-            <button className="p-1.5 text-muted hover:text-ink" onClick={() => p.next()} aria-label="Suivant">
+            <button className="icon-orb" onClick={() => p.next()} aria-label="Suivant">
               <SkipForward size={18} fill="currentColor" />
             </button>
-            <button className={`p-1.5 rounded-full ${repeat !== 'off' ? 'text-accent' : 'text-muted hover:text-ink'}`} onClick={p.cycleRepeat} aria-label="Répétition">
-              <RepeatIcon size={16} />
+          </div>
+
+          {/* Pochette + titre + progression fine */}
+          <div className="flex-1 flex items-center gap-3 min-w-0 px-2">
+            <button className="shrink-0 relative" onClick={() => p.setNowPlayingOpen(true)} aria-label="Ouvrir la lecture en cours">
+              <Cover src={track.coverUrl} seed={track.id + track.title} className="w-11 h-11" rounded="rounded-full" iconSize={18} />
+            </button>
+            <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <button className="text-sm font-medium truncate hover:underline" onClick={() => p.setNowPlayingOpen(true)}>
+                  {track.title}
+                </button>
+                <span className="text-xs text-muted truncate">{track.artist}</span>
+                <span className="ml-auto text-[11px] text-muted tabular-nums shrink-0">
+                  {fmtTime(currentTime)} / {fmtTime(dur)}
+                </span>
+              </div>
+              <Slider value={currentTime} max={dur} onChange={(v) => { p.seek(v); const a = document.querySelector('audio'); if (a) a.currentTime = v; }} />
+            </div>
+            <button
+              className={`p-1.5 rounded-full shrink-0 ${track.isFavorite ? 'text-accent2' : 'text-muted hover:text-ink'}`}
+              onClick={toggleFavorite}
+              aria-label="Favori"
+            >
+              <Heart size={16} fill={track.isFavorite ? 'currentColor' : 'none'} />
             </button>
           </div>
-          <div className="w-full max-w-xl flex items-center gap-2">
-            <span className="text-[11px] text-muted w-10 text-right tabular-nums">{fmtTime(currentTime)}</span>
-            <Slider value={currentTime} max={duration || track.durationSec} onChange={(v) => { p.seek(v); const a = document.querySelector('audio'); if (a) a.currentTime = v; }} />
-            <span className="text-[11px] text-muted w-10 tabular-nums">{fmtTime(duration || track.durationSec)}</span>
-          </div>
-        </div>
 
-        {/* File + volume */}
-        <div className="flex items-center gap-2 w-56 justify-end">
-          <PopMenu
-            button={<button className="p-1.5 text-muted hover:text-ink" aria-label="Plus"><MoreHorizontal size={17} /></button>}
-          >
-            {(close) => <TrackMenuItems track={track} close={close} />}
-          </PopMenu>
-          <button
-            className={`p-1.5 rounded-full ${queueOpen ? 'text-accent' : 'text-muted hover:text-ink'}`}
-            onClick={() => p.setQueueOpen(!queueOpen)}
-            aria-label="File d'attente"
-          >
-            <ListMusic size={17} />
-          </button>
-          <button className="p-1.5 text-muted hover:text-ink" onClick={p.toggleMute} aria-label="Volume">
-            {muted || volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}
-          </button>
-          <div className="w-24">
-            <Slider
-              value={muted ? 0 : volume}
-              max={1}
-              onChange={(v) => p.setVolume(v)}
-            />
+          {/* Options */}
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button className={`icon-orb ${shuffle ? 'icon-orb-active' : ''}`} onClick={p.toggleShuffle} aria-label="Lecture aléatoire">
+              <Shuffle size={16} />
+            </button>
+            <div className="hidden lg:flex items-center gap-1.5 px-1">
+              <button className="icon-orb" style={{ width: '2.25rem', height: '2.25rem' }} onClick={p.toggleMute} aria-label="Volume">
+                {muted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+              <div className="w-16">
+                <Slider value={muted ? 0 : volume} max={1} onChange={(v) => p.setVolume(v)} />
+              </div>
+            </div>
+            <button className={`icon-orb ${repeat !== 'off' ? 'icon-orb-active' : ''}`} onClick={p.cycleRepeat} aria-label="Répétition">
+              <RepeatIcon size={16} />
+            </button>
+            <button
+              className={`icon-orb ${queueOpen ? 'icon-orb-active' : ''}`}
+              onClick={() => p.setQueueOpen(!queueOpen)}
+              aria-label="File d'attente"
+            >
+              <ListMusic size={16} />
+            </button>
+            <PopMenu
+              button={<button className="icon-orb" aria-label="Plus d'options"><MoreHorizontal size={17} /></button>}
+            >
+              {(close) => <TrackMenuItems track={track} close={close} />}
+            </PopMenu>
           </div>
         </div>
       </div>
 
-      {/* ===== Barre mobile compacte ===== */}
+      {/* ===== Mini-lecteur mobile ===== */}
       <button
-        className="md:hidden fixed bottom-14 inset-x-2 z-40 h-14 rounded-2xl border border-line bg-surface/95 backdrop-blur-md shadow-xl flex items-center gap-3 px-3 text-left"
+        className="md:hidden fixed bottom-20 inset-x-4 z-40 h-14 glass rounded-full shadow-2xl flex items-center gap-3 px-2.5 text-left"
         onClick={() => p.setNowPlayingOpen(true)}
       >
-        <Cover src={track.coverUrl} seed={track.id + track.title} className="w-10 h-10" rounded="rounded-lg" iconSize={16} />
+        <Cover src={track.coverUrl} seed={track.id + track.title} className="w-10 h-10" rounded="rounded-full" iconSize={16} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium truncate">{track.title}</p>
           <p className="text-xs text-muted truncate">{track.artist}</p>
@@ -160,7 +158,7 @@ export function PlayerBar() {
         {isPlaying && <Equalizer />}
         <span
           onClick={(e) => { e.stopPropagation(); p.toggle(); }}
-          className="w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0"
           style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
         >
           {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}

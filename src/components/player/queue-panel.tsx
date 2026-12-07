@@ -20,7 +20,7 @@ export function QueuePanel() {
   const current = queue[index];
 
   return (
-    <div className="fixed inset-y-0 right-0 z-[75] w-full max-w-sm bg-surface border-l border-line shadow-2xl flex flex-col anim-fade">
+    <div className="fixed inset-y-0 right-0 z-[75] w-full max-w-sm glass shadow-2xl flex flex-col anim-fade rounded-l-3xl">
       <div className="flex items-center justify-between px-4 py-4 border-b border-line">
         <div>
           <h3 className="font-display font-semibold">File d'attente</h3>

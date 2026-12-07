@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   Home, Library, Search, Users, Upload, Settings, ShieldCheck, LogOut,
-  Send, Heart, Disc3, ListMusic,
+  Send, Heart, Disc3, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { SelfJSON, PlaylistJSON } from '@/lib/types';
 import { apiGet } from '@/lib/fetcher';
@@ -56,104 +56,101 @@ export function AppShell({ self, children }: { self: SelfJSON; children: React.R
     router.refresh();
   };
 
-  const storagePct = Math.min(100, Math.round((self.storage.usedBytes / Math.max(1, self.storage.limitBytes)) * 100));
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
   return (
     <div className="min-h-screen">
       <AudioEngine />
 
-      {/* ===== Barre latérale (desktop) ===== */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-line bg-surface z-30">
-        <div className="px-5 py-5">
-          <Link href="/home"><Logo /></Link>
-        </div>
-        <nav className="px-3 flex flex-col gap-0.5">
-          {NAV.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                pathname === href || pathname.startsWith(href + '/')
-                  ? 'bg-raised text-ink'
-                  : 'text-muted hover:text-ink hover:bg-raised/60'
-              }`}
-            >
-              <Icon size={18} />
-              {label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="mt-6 px-3 flex-1 overflow-y-auto">
-          <p className="px-3 text-[11px] uppercase tracking-widest text-muted mb-2">Mes playlists</p>
-          <div className="flex flex-col gap-0.5">
-            {playlists.slice(0, 12).map((pl) => (
-              <Link
-                key={pl.id}
-                href={`/playlist/${pl.id}`}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm truncate ${
-                  pathname === `/playlist/${pl.id}` ? 'bg-raised text-ink' : 'text-muted hover:text-ink'
-                }`}
-              >
-                <ListMusic size={14} className="shrink-0" />
-                <span className="truncate">{pl.name}</span>
-              </Link>
-            ))}
-            {playlists.length === 0 && (
-              <Link href="/upload" className="px-3 py-2 text-xs text-muted hover:text-ink">
-                Importez des morceaux puis créez votre première playlist.
-              </Link>
-            )}
-          </div>
-        </div>
-
-        <div className="p-3 border-t border-line flex flex-col gap-1">
-          <Link href="/telegram" className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted hover:text-ink">
-            <Send size={16} /> Telegram
-            <span className={`ml-auto w-2 h-2 rounded-full ${self.telegram.linked ? 'bg-ok' : 'bg-muted/40'}`} />
+      {/* ===== Rail d'icônes flottant (desktop) ===== */}
+      <aside className="hidden md:flex fixed left-5 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-1.5 glass rounded-full px-2 py-3 shadow-2xl">
+        <Link href="/home" className="icon-orb mb-1" title="SONORA" aria-label="SONORA">
+          <Logo size={20} withText={false} />
+        </Link>
+        {NAV.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            title={label}
+            aria-label={label}
+            className={`icon-orb ${isActive(href) ? 'icon-orb-active' : ''}`}
+          >
+            <Icon size={19} />
           </Link>
-          {self.role === 'admin' && (
-            <Link href="/admin" className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted hover:text-ink">
-              <ShieldCheck size={16} /> Administration
-            </Link>
+        ))}
+        <Link
+          href="/library?tab=favorites"
+          title="Favoris"
+          aria-label="Favoris"
+          className={`icon-orb ${pathname.includes('tab=favorites') ? 'icon-orb-active' : ''}`}
+        >
+          <Heart size={19} />
+        </Link>
+        <div className="w-6 h-px bg-line my-1" />
+        <PopMenu
+          button={
+            <button className="rounded-full hover:ring-2 hover:ring-accent/40 transition-all" title="Mon compte">
+              <Avatar src={self.avatarUrl} name={self.displayName} size={34} />
+            </button>
+          }
+        >
+          {(close) => (
+            <>
+              <div className="px-4 py-3 border-b border-line">
+                <p className="font-semibold text-sm">{self.displayName}</p>
+                <p className="text-xs text-muted">@{self.username}</p>
+              </div>
+              <button className="menu-item" onClick={() => { close(); router.push(`/u/${self.username}`); }}>
+                <Disc3 size={15} /> Mon profil
+              </button>
+              <button className="menu-item" onClick={() => { close(); router.push('/telegram'); }}>
+                <Send size={15} /> Telegram
+                <span className={`ml-auto w-2 h-2 rounded-full ${self.telegram.linked ? 'bg-ok' : 'bg-muted/40'}`} />
+              </button>
+              {self.role === 'admin' && (
+                <button className="menu-item" onClick={() => { close(); router.push('/admin'); }}>
+                  <ShieldCheck size={15} /> Administration
+                </button>
+              )}
+              <button className="menu-item" onClick={() => { close(); router.push('/settings'); }}>
+                <Settings size={15} /> Paramètres
+              </button>
+              <button className="menu-item menu-item-danger" onClick={logout}>
+                <LogOut size={15} /> Se déconnecter
+              </button>
+            </>
           )}
-          <Link href="/settings" className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-muted hover:text-ink">
-            <Settings size={16} /> Paramètres
-          </Link>
-          <div className="px-3 pt-2">
-            <div className="flex justify-between text-[10px] text-muted mb-1">
-              <span>Stockage</span>
-              <span>{storagePct}%</span>
-            </div>
-            <div className="h-1.5 rounded-full bg-raised overflow-hidden">
-              <div className="h-full rounded-full" style={{ width: `${storagePct}%`, background: 'linear-gradient(90deg, var(--accent), var(--accent-2))' }} />
-            </div>
-          </div>
-        </div>
+        </PopMenu>
       </aside>
 
-      {/* ===== Contenu ===== */}
-      <div className="md:pl-60 pb-[136px] md:pb-[88px]">
-        {/* Topbar */}
-        <header className="sticky top-0 z-20 bg-base/85 backdrop-blur-md border-b border-line">
-          <div className="flex items-center gap-3 px-4 md:px-8 py-3">
+      {/* ===== Grande vitre de contenu ===== */}
+      <div className="min-h-screen p-3 md:py-6 md:pl-24 md:pr-6">
+        <div className="panel max-w-6xl mx-auto min-h-[calc(100vh-1.5rem)] md:min-h-[calc(100vh-3rem)] flex flex-col">
+          {/* En-tête de la vitre */}
+          <header className="flex items-center gap-2 px-4 md:px-7 pt-5 pb-4">
+            <div className="hidden md:flex items-center gap-1.5">
+              <button className="icon-orb glass" style={{ width: '2.25rem', height: '2.25rem' }} onClick={() => router.back()} aria-label="Retour">
+                <ChevronLeft size={18} />
+              </button>
+              <button className="icon-orb glass" style={{ width: '2.25rem', height: '2.25rem' }} onClick={() => router.forward()} aria-label="Avancer">
+                <ChevronRight size={18} />
+              </button>
+            </div>
             <div className="md:hidden"><Logo size={24} withText={false} /></div>
             <Link
               href="/search"
-              className="flex-1 md:max-w-md flex items-center gap-2 bg-raised border border-line rounded-full px-4 py-2 text-sm text-muted hover:border-accent/40 transition-colors"
+              className="flex-1 md:max-w-sm ml-1 flex items-center gap-2 bg-raised border border-line rounded-full px-4 py-2 text-sm text-muted hover:border-accent/40 transition-colors"
             >
               <Search size={15} />
-              Rechercher des morceaux, playlists, profils…
+              <span className="truncate">Rechercher…</span>
             </Link>
             <div className="ml-auto flex items-center gap-2">
-              <Link href="/library?tab=favorites" className="btn btn-ghost btn-sm hidden md:inline-flex">
-                <Heart size={15} /> Favoris
-              </Link>
               <ThemeToggle compact />
               <PopMenu
                 button={
-                  <button className="rounded-full ring-2 ring-transparent hover:ring-accent/40 transition-all">
-                    <Avatar src={self.avatarUrl} name={self.displayName} size={34} />
+                  <button className="flex items-center gap-2 bg-raised border border-line rounded-full pl-1 pr-3 py-1 hover:border-accent/40 transition-colors">
+                    <Avatar src={self.avatarUrl} name={self.displayName} size={26} />
+                    <span className="hidden lg:inline text-sm font-medium max-w-[120px] truncate">{self.displayName}</span>
                   </button>
                 }
               >
@@ -166,6 +163,15 @@ export function AppShell({ self, children }: { self: SelfJSON; children: React.R
                     <button className="menu-item" onClick={() => { close(); router.push(`/u/${self.username}`); }}>
                       <Disc3 size={15} /> Mon profil
                     </button>
+                    <button className="menu-item" onClick={() => { close(); router.push('/telegram'); }}>
+                      <Send size={15} /> Telegram
+                      <span className={`ml-auto w-2 h-2 rounded-full ${self.telegram.linked ? 'bg-ok' : 'bg-muted/40'}`} />
+                    </button>
+                    {self.role === 'admin' && (
+                      <button className="menu-item" onClick={() => { close(); router.push('/admin'); }}>
+                        <ShieldCheck size={15} /> Administration
+                      </button>
+                    )}
                     <button className="menu-item" onClick={() => { close(); router.push('/settings'); }}>
                       <Settings size={15} /> Paramètres
                     </button>
@@ -176,24 +182,24 @@ export function AppShell({ self, children }: { self: SelfJSON; children: React.R
                 )}
               </PopMenu>
             </div>
-          </div>
-        </header>
+          </header>
 
-        <main className="px-4 md:px-8 py-6 max-w-6xl mx-auto">{children}</main>
+          <main className="px-4 md:px-7 pb-6 flex-1">{children}</main>
+        </div>
       </div>
 
-      {/* ===== Navigation mobile ===== */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-surface border-t border-line flex z-40">
+      {/* ===== Navigation mobile : pilule flottante ===== */}
+      <nav className="md:hidden fixed bottom-3 inset-x-3 z-40 h-16 glass rounded-full shadow-2xl flex items-center justify-around px-2">
         {NAV.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
-            className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] ${
-              pathname === href || pathname.startsWith(href + '/') ? 'text-accent' : 'text-muted'
+            aria-label={label}
+            className={`flex items-center justify-center w-12 h-12 rounded-full transition-colors ${
+              isActive(href) ? 'icon-orb-active' : 'text-muted'
             }`}
           >
-            <Icon size={19} />
-            {label}
+            <Icon size={20} />
           </Link>
         ))}
       </nav>

@@ -7,6 +7,15 @@ import { apiGet, apiPost } from '@/lib/fetcher';
 import { toast } from '@/stores/toast';
 
 const DISMISS_KEY = 'sonora.tgGate.dismissed';
+const CYBER_DONE_KEY = 'sonora.tgGate.cyberDone';
+
+const cyberAlreadyDone = (): boolean => {
+  try {
+    return localStorage.getItem(CYBER_DONE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Écran de connexion Telegram — deux étapes simples :
@@ -24,7 +33,8 @@ export function ConnectGate() {
       .then((s) => {
         setCyberBotUsername(s.cyberBotUsername || null);
         if (!s.configured) setState('off');
-        else if (s.linked) setState('step2'); // déjà relié : il reste l'activation du bot Cyber
+        else if (s.linked && cyberAlreadyDone()) setState('off'); // tout est déjà fait
+        else if (s.linked) setState('step2'); // relié mais bot Cyber pas encore ouvert
         else if (localStorage.getItem(DISMISS_KEY) === '1') setState('off');
         else setState('step1');
       })
@@ -41,8 +51,12 @@ export function ConnectGate() {
       try {
         const s = await apiGet<TelegramStatus>('/api/telegram/status');
         if (s.linked) {
-          toast('Telegram connecté ✅', 'success');
-          setState('step2');
+          if (cyberAlreadyDone()) {
+            setState('off');
+          } else {
+            toast('Telegram connecté ✅', 'success');
+            setState('step2');
+          }
           return;
         }
       } catch {
@@ -81,6 +95,11 @@ export function ConnectGate() {
   const openCyberBot = () => {
     const url = cyberLink || (cyberBotUsername ? `https://t.me/${cyberBotUsername}` : null);
     if (url) window.open(url, '_blank', 'noopener');
+    try {
+      localStorage.setItem(CYBER_DONE_KEY, '1'); // mémorisé : ne se réaffichera plus
+    } catch {
+      /* ignoré */
+    }
     finish();
   };
 

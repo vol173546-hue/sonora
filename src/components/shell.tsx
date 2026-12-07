@@ -25,10 +25,14 @@ const NAV = [
   { href: '/upload', label: 'Importer', icon: Upload },
 ];
 
-export function AppShell({ self, children }: { self: SelfJSON; children: React.ReactNode }) {
+export function AppShell({ self: selfProp, children }: { self: SelfJSON; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [playlists, setPlaylists] = useState<PlaylistJSON[]>([]);
+  // Rendu depuis le store : il se met à jour immédiatement après une modification
+  // du profil (avatar, bannière…) sans attendre un rechargement complet.
+  const sessionSelf = useSession((s) => s.self);
+  const self = sessionSelf ?? selfProp;
 
   useEffect(() => {
     useSession.getState().setSelf(self);

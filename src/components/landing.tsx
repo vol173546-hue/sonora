@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Logo, ThemeToggle, Cover, Equalizer } from '@/components/ui';
-import { Library, Play, Users, Send, Heart, SkipBack, SkipForward, Pause } from 'lucide-react';
+import { Logo, ThemeToggle, Cover } from '@/components/ui';
+import { Library, Play, Users, Send } from 'lucide-react';
 import { LandingTrack } from '@/lib/landing-covers';
 
 const FEATURES = [
@@ -28,11 +28,7 @@ const FEATURES = [
   },
 ];
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-
 export function LandingContent({ tracks }: { tracks: LandingTrack[] }) {
-  const active = tracks[0];
-
   return (
     <div className="relative min-h-screen overflow-hidden">
       {/* Décor d'arrière-plan (discret) */}
@@ -52,7 +48,7 @@ export function LandingContent({ tracks }: { tracks: LandingTrack[] }) {
       </header>
 
       <main className="relative z-10 max-w-6xl mx-auto px-6">
-        <section className="grid lg:grid-cols-[1.05fr_1fr] gap-14 items-center pt-12 pb-20">
+        <section className="grid lg:grid-cols-[1fr_1fr] gap-12 items-center pt-12 pb-24">
           <div className="anim-fade-up">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent mb-5">
               Plateforme musicale personnelle
@@ -77,61 +73,21 @@ export function LandingContent({ tracks }: { tracks: LandingTrack[] }) {
             </p>
           </div>
 
-          {/* Maquette de l'application avec vraies pochettes */}
-          <div className="relative anim-fade" aria-hidden>
-            <div className="absolute -inset-6 rounded-[2rem] opacity-25 blur-2xl"
-              style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }} />
-            <div className="relative rounded-2xl border border-line overflow-hidden"
-              style={{ background: 'var(--surface)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', boxShadow: 'var(--shadow)' }}>
-              {/* Barre de fenêtre */}
-              <div className="flex items-center gap-2 px-4 py-3 border-b border-line">
-                <span className="w-2.5 h-2.5 rounded-full bg-danger/70" />
-                <span className="w-2.5 h-2.5 rounded-full bg-muted/40" />
-                <span className="w-2.5 h-2.5 rounded-full bg-ok/60" />
-                <span className="ml-3 text-xs text-muted">SONORA — Bibliothèque</span>
-              </div>
-
-              {/* File de morceaux */}
-              <div className="p-2">
-                {tracks.map((t, i) => (
-                  <div
-                    key={t.title}
-                    className={`flex items-center gap-3 px-3 py-2 rounded-xl ${i === 0 ? 'bg-raised' : ''}`}
-                  >
-                    <span className="w-5 text-center text-xs text-muted tabular-nums">{i + 1}</span>
-                    <Cover src={t.coverUrl} seed={t.title} alt={t.album} className="w-10 h-10 shrink-0" rounded="rounded-lg" iconSize={16} />
-                    <div className="min-w-0 flex-1">
-                      <p className={`text-sm truncate ${i === 0 ? 'font-semibold text-accent' : 'font-medium'}`}>{t.title}</p>
-                      <p className="text-xs text-muted truncate">{t.artist}</p>
-                    </div>
-                    {i === 0 && <Equalizer />}
-                    <span className="text-xs text-muted tabular-nums">{fmt(t.duration)}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Barre de lecture */}
-              {active && (
-                <div className="border-t border-line px-4 py-3 flex items-center gap-3">
-                  <Cover src={active.coverUrl} seed={active.title} alt={active.album} className="w-11 h-11 shrink-0" rounded="rounded-lg" iconSize={18} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold truncate">{active.title}</p>
-                    <div className="mt-1.5 h-1 rounded-full bg-raised overflow-hidden">
-                      <div className="h-full rounded-full w-[42%]"
-                        style={{ background: 'linear-gradient(90deg, var(--accent), var(--accent-2))' }} />
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-muted">
-                    <SkipBack size={16} />
-                    <span className="w-9 h-9 rounded-full flex items-center justify-center text-white"
-                      style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}>
-                      <Pause size={16} />
-                    </span>
-                    <SkipForward size={16} />
-                  </div>
-                  <Heart size={16} className="text-accent" fill="currentColor" />
+          {/* Mur de pochettes réelles, en diagonale */}
+          <div className="relative anim-fade lg:-mr-14" aria-hidden>
+            <div className="grid grid-cols-4 gap-3 rotate-6 scale-[1.06]">
+              {tracks.map((t, i) => (
+                <div key={t.title} className={i % 2 ? 'translate-y-7' : '-translate-y-1'}>
+                  <Cover
+                    src={t.coverUrl}
+                    seed={t.title}
+                    alt={t.album}
+                    className="aspect-square w-full shadow-2xl border border-white/5"
+                    rounded="rounded-2xl"
+                    iconSize={22}
+                  />
                 </div>
-              )}
+              ))}
             </div>
           </div>
         </section>

@@ -13,11 +13,18 @@ export interface LandingTrack {
 }
 
 const TRACKS: Omit<LandingTrack, 'coverUrl'>[] = [
-  { title: 'Get Lucky', artist: 'Daft Punk', album: 'Random Access Memories', duration: 369 },
-  { title: 'Dreams', artist: 'Fleetwood Mac', album: 'Rumours', duration: 257 },
-  { title: 'Blinding Lights', artist: 'The Weeknd', album: 'After Hours', duration: 200 },
-  { title: 'Bohemian Rhapsody', artist: 'Queen', album: 'A Night At The Opera', duration: 355 },
-  { title: 'Smells Like Teen Spirit', artist: 'Nirvana', album: 'Nevermind', duration: 301 },
+  { title: 'Discovery', artist: 'Daft Punk', album: 'Discovery', duration: 0 },
+  { title: 'The Dark Side of the Moon', artist: 'Pink Floyd', album: 'The Dark Side of the Moon', duration: 0 },
+  { title: 'Rumours', artist: 'Fleetwood Mac', album: 'Rumours', duration: 0 },
+  { title: 'Thriller', artist: 'Michael Jackson', album: 'Thriller', duration: 0 },
+  { title: 'Abbey Road', artist: 'The Beatles', album: 'Abbey Road', duration: 0 },
+  { title: 'Currents', artist: 'Tame Impala', album: 'Currents', duration: 0 },
+  { title: 'Random Access Memories', artist: 'Daft Punk', album: 'Random Access Memories', duration: 0 },
+  { title: 'After Hours', artist: 'The Weeknd', album: 'After Hours', duration: 0 },
+  { title: 'Nevermind', artist: 'Nirvana', album: 'Nevermind', duration: 0 },
+  { title: 'Kind of Blue', artist: 'Miles Davis', album: 'Kind of Blue', duration: 0 },
+  { title: 'Homework', artist: 'Daft Punk', album: 'Homework', duration: 0 },
+  { title: 'A Night at the Opera', artist: 'Queen', album: 'A Night at the Opera', duration: 0 },
 ];
 
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -25,16 +32,22 @@ let cache: { at: number; tracks: LandingTrack[] } | null = null;
 
 async function fetchCover(artist: string, title: string): Promise<string | null> {
   try {
+    // Recherche « album » d'abord (pochette officielle), puis « song » en secours.
     const term = encodeURIComponent(`${artist} ${title}`);
-    const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=song&limit=1`, {
-      signal: AbortSignal.timeout(6000),
-      headers: { 'Accept-Language': 'fr' },
-    });
+    const url = `https://itunes.apple.com/search?term=${term}&entity=album&limit=1`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000), headers: { 'Accept-Language': 'fr' } });
     if (!res.ok) return null;
     const data = await res.json();
     const art: string | undefined = data?.results?.[0]?.artworkUrl100;
-    if (!art) return null;
-    return String(art).replace('100x100bb', '300x300bb');
+    if (art) return String(art).replace('100x100bb', '300x300bb');
+    const res2 = await fetch(`https://itunes.apple.com/search?term=${term}&entity=song&limit=1`, {
+      signal: AbortSignal.timeout(6000),
+      headers: { 'Accept-Language': 'fr' },
+    });
+    if (!res2.ok) return null;
+    const data2 = await res2.json();
+    const art2: string | undefined = data2?.results?.[0]?.artworkUrl100;
+    return art2 ? String(art2).replace('100x100bb', '300x300bb') : null;
   } catch {
     return null;
   }

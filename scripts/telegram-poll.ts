@@ -26,11 +26,22 @@ async function main() {
     console.error('❌ Telegram non configuré : renseignez TELEGRAM_BOT_TOKEN et TELEGRAM_BOT_USERNAME dans .env');
     process.exit(1);
   }
-  const me = await (await fetch(`${API}/getMe`)).json();
-  if (!me.ok) {
-    console.error(`❌ Token invalide : ${me.description}`);
-    process.exit(1);
-  }
+  const me = await (async () => {
+    // Réseau capricieux vers Telegram : on réessaie indéfiniment plutôt que de mourir.
+    for (;;) {
+      try {
+        const r = await (await fetch(`${API}/getMe`)).json();
+        if (!r.ok) {
+          console.error(`❌ Token invalide : ${r.description}`);
+          process.exit(1);
+        }
+        return r;
+      } catch (e) {
+        console.error('Telegram injoignable, nouvelle tentative dans 5 s :', e instanceof Error ? e.message : e);
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    }
+  })();
   console.log(`🤖 Worker Telegram démarré — connecté en tant que @${me.result.username}`);
   console.log('   En attente de messages… (Ctrl+C pour arrêter)');
 

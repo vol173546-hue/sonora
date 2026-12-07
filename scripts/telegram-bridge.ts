@@ -18,11 +18,15 @@
 import './env';
 import path from 'node:path';
 import fs from 'node:fs';
+import dns from 'node:dns';
 import readline from 'node:readline/promises';
 import { TelegramClient } from 'telegram';
 import { StringSession } from 'telegram/sessions';
 import { NewMessage } from 'telegram/events';
 import { DATA_DIR, TELEGRAM_BOT_USERNAME } from '../src/lib/config';
+
+// Windows : après un changement de réseau, préférer l'IPv4 pour les nouvelles connexions.
+dns.setDefaultResultOrder('ipv4first');
 
 const SESSION_FILE = path.join(DATA_DIR, 'telegram-bridge.session');
 
@@ -122,6 +126,7 @@ async function main(): Promise<void> {
       const name: string = msg.document?.fileName || msg.audio?.title || 'audio';
       await client.forwardMessages(dest, { messages: [msg.id], fromPeer: msg.peerId });
       markForwarded(key);
+      touchHealthy();
       console.log(`🎵 ${new Date().toLocaleTimeString('fr-FR')} — transféré au bot SONORA (${origin}) : ${name}`);
     } catch (e: any) {
       forwarded.delete(key); // échoué : pourra être retenté au prochain rattrapage
@@ -135,6 +140,7 @@ async function main(): Promise<void> {
     if (!sourceId) return;
     try {
       const recent: any[] = await client.getMessages(source, { limit: 20 });
+      touchHealthy(); // getMessages a répondu : la connexion Telegram est vivante
       const minDate = Math.floor(Date.now() / 1000) - CATCHUP_WINDOW_SEC;
       for (const msg of recent) {
         if (!msg?.message && !msg?.document && !msg?.audio) continue;
@@ -175,6 +181,20 @@ async function main(): Promise<void> {
   // : un seul clic suffit, même si la connexion a lâché au moment de l'envoi.
   setTimeout(() => void catchUp(), 5000);
   setInterval(() => void catchUp(), 60000);
+
+  // Watchdog : si aucune opération Telegram n'aboutit pendant 5 minutes
+  // (sockets morts après un changement de réseau), on quitte proprement —
+  // le superviseur relance un processus frais qui reconstruit tout.
+  let lastHealthyAt = Date.now();
+  setInterval(() => {
+    if (Date.now() - lastHealthyAt > 5 * 60 * 1000) {
+      console.error('Aucune réponse de Telegram depuis 5 min : redémarrage propre du pont.');
+      process.exit(1);
+    }
+  }, 60000);
+  const touchHealthy = () => {
+    lastHealthyAt = Date.now();
+  };
 
   // Maintient la connexion active jusqu'à Ctrl+C
   const stop = async () => {

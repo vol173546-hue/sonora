@@ -3,12 +3,20 @@
  * Usage : npm run telegram:poll  (nécessite TELEGRAM_BOT_TOKEN dans .env)
  */
 import './env';
+import dns from 'node:dns';
 import { db } from '../src/db';
 import { handleTelegramUpdate, telegramConfigured } from '../src/lib/telegram';
 import { TELEGRAM_BOT_TOKEN } from '../src/lib/config';
 import { logEvent } from '../src/lib/log';
 
+// Sur Windows, un changement de réseau (Wi-Fi, IP) laisse les sockets du
+// processus dans un état cassé. On préfère l'IPv4 et on affiche la vraie cause.
+dns.setDefaultResultOrder('ipv4first');
+
 const API = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
+
+/** Après autant d'échecs réseau consécutifs, on quitte : le superviseur relance un processus frais. */
+const MAX_CONSECUTIVE_FAILURES = 12;
 
 async function getUpdates(offset: number): Promise<any[]> {
   const res = await fetch(`${API}/getUpdates`, {
@@ -46,9 +54,11 @@ async function main() {
   console.log('   En attente de messages… (Ctrl+C pour arrêter)');
 
   let offset = 0;
+  let consecutiveFailures = 0;
   for (;;) {
     try {
       const updates = await getUpdates(offset);
+      consecutiveFailures = 0;
       for (const u of updates) {
         offset = u.update_id + 1;
         try {
@@ -58,8 +68,14 @@ async function main() {
           logEvent('error', 'telegram-poll : update non traité', { error: String(e) });
         }
       }
-    } catch (e) {
-      console.error('Erreur réseau, nouvelle tentative dans 5 s :', e instanceof Error ? e.message : e);
+    } catch (e: any) {
+      consecutiveFailures++;
+      const cause = e?.cause?.code || e?.cause?.message || '';
+      console.error(`Erreur réseau (${consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES}), nouvelle tentative dans 5 s :`, e instanceof Error ? e.message : e, cause);
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        console.error('Réseau mort trop longtemps : le processus se redémarre proprement.');
+        process.exit(1);
+      }
       await new Promise((r) => setTimeout(r, 5000));
     }
   }

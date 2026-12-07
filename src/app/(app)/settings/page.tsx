@@ -134,7 +134,7 @@ export default function SettingsPage() {
         <p className="text-xs uppercase tracking-widest text-muted mb-2">Bannière de profil</p>
         <div
           className="h-28 rounded-xl mb-3 bg-cover bg-center border border-line"
-          style={{ backgroundImage: self.coverUrl ? `url(${self.coverUrl})` : undefined, background: self.coverUrl ? undefined : 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015))' }}
+          style={{ backgroundImage: self.coverUrl ? `url(${self.coverUrl})` : 'linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015))' }}
         />
         <div className="flex items-center gap-2 mb-5">
           <input ref={coverInputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden

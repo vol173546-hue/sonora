@@ -95,7 +95,8 @@ body::before {
 @layer components {
   /* Panneau de verre principal (rail, lecteur, en-tête, pop-ups) */
   .glass {
-    background: var(--surface);
+    /* Suffisamment opaque pour que le contenu ne transparence plus à travers */
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
     backdrop-filter: blur(28px) saturate(160%);
     -webkit-backdrop-filter: blur(28px) saturate(160%);
     border: 1px solid var(--line);
@@ -138,7 +139,8 @@ body::before {
   }
   .btn-accent:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
   .btn-ghost {
-    background: transparent;
+    /* Fond discret mais réel : le libellé reste lisible sur n'importe quel fond */
+    background: var(--raised);
     color: var(--ink);
     border-color: var(--line);
   }
@@ -224,7 +226,8 @@ body::before {
   }
 
   .menu-pop {
-    background: var(--surface);
+    /* Quasi opaque : les textes du menu ne se superposent plus au contenu derrière */
+    background: color-mix(in srgb, var(--bg) 97%, transparent);
     backdrop-filter: blur(28px) saturate(160%);
     -webkit-backdrop-filter: blur(28px) saturate(160%);
     border: 1px solid var(--line);
@@ -317,8 +320,7 @@ input[type='range'].slider::-moz-range-thumb {
   width: 11px; height: 11px; border-radius: 50%; border: none; background: #fff;
 }
 
-/* --- Mobile : éléments légèrement plus compacts + plus de respiration --- */
-@media (max-width: 767px) {
+/* --- Mobile : éléments légèrement plus compacts + plus de respiration --- */@media (max-width: 767px) {
   html {
     font-size: 14.5px;
   }
@@ -337,3 +339,28 @@ input[type='range'].slider::-moz-range-thumb {
   margin: 1.5rem 0 0.5rem;
 }
 .prose-sonora p { margin: 0.5rem 0; color: var(--ink); opacity: 0.9; font-size: 0.92rem; }
+
+/* --- Écran de lancement (splash) --- */
+@keyframes splashPop {
+  0% { opacity: 0; transform: scale(0.6); }
+  55% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes splashHalo {
+  0% { opacity: 0.12; transform: scale(0.85); }
+  50% { opacity: 0.32; transform: scale(1.06); }
+  100% { opacity: 0.12; transform: scale(0.85); }
+}
+@keyframes splashRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes splashBar {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+.splash-logo { animation: splashPop 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
+.splash-halo { animation: splashHalo 2.3s ease-in-out infinite; }
+.splash-title { animation: splashRise 0.7s ease 0.35s both; }
+.splash-sub { animation: splashRise 0.7s ease 0.55s both; }
+.splash-bar { animation: splashBar 2.1s cubic-bezier(0.3, 0, 0.4, 1) 0.15s both; }

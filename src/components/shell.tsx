@@ -59,7 +59,7 @@ export function AppShell({ self, children }: { self: SelfJSON; children: React.R
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
 
   return (
-    <div className="min-h-screen">
+    <div className="h-[100dvh] md:h-auto md:min-h-screen overflow-hidden md:overflow-visible">
       <AudioEngine />
 
       {/* ===== Rail d'icônes flottant (desktop) ===== */}
@@ -123,9 +123,9 @@ export function AppShell({ self, children }: { self: SelfJSON; children: React.R
         </PopMenu>
       </aside>
 
-      {/* ===== Grande vitre de contenu ===== */}
-      <div className="min-h-screen p-3 md:py-6 md:pl-24 md:pr-6 pb-40 md:pb-32">
-        <div className="panel max-w-6xl mx-auto min-h-[calc(100vh-1.5rem)] md:min-h-[calc(100vh-3rem)] flex flex-col">
+      {/* ===== Grande vitre de contenu — sur mobile, seul ce conteneur défile ===== */}
+      <div className="h-full overflow-y-auto overscroll-contain md:h-auto md:overflow-visible p-3 md:py-6 md:pl-24 md:pr-6 pb-44 md:pb-32">
+        <div className="panel max-w-6xl mx-auto min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100vh-3rem)] flex flex-col">
           {/* En-tête de la vitre */}
           <header className="flex items-center gap-2 px-4 md:px-7 pt-5 pb-4">
             <div className="hidden md:flex items-center gap-1.5">

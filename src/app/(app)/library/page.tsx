@@ -116,7 +116,7 @@ function LibraryContent() {
     <div className="flex flex-col gap-6 anim-fade-up">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-2xl">Bibliothèque</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isTrackTab && (
             <>
               <PopMenu button={<button className="btn btn-ghost btn-sm">Trier : {SORTS.find((s) => s.id === sort)?.label || 'Ajout récent'}</button>}>

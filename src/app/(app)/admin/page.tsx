@@ -381,7 +381,7 @@ function ReportsTab() {
             {r.target.kind === 'comment' && <>Commentaire : « {r.target.commentContent?.slice(0, 120)} »</>}
             {r.target.kind === 'track' && <>Morceau « {r.target.trackTitle} — {r.target.trackArtist} »</>}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button className="btn btn-danger btn-sm" onClick={() => act(r.id, 'hide_target')}>Masquer le contenu</button>
             <button className="btn btn-ghost btn-sm" onClick={() => act(r.id, 'resolve')}><CheckCircle2 size={13} /> Résolu</button>
             <button className="btn btn-ghost btn-sm" onClick={() => act(r.id, 'dismiss')}>Rejeter</button>

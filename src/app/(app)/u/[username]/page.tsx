@@ -116,7 +116,7 @@ export default function ProfilePage() {
       </header>
 
       {/* Onglets */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {[
           { id: 'posts', label: 'Publications', icon: MessageSquare },
           { id: 'playlists', label: 'Playlists publiques', icon: ListMusic },

@@ -50,7 +50,7 @@ export default function CommunityPage() {
 
       <Composer onPosted={() => loadFeed(tab, 1, true)} />
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button className={`chip ${tab === 'foryou' ? 'chip-active' : ''}`} onClick={() => setTab('foryou')}>
           <Sparkles size={13} /> Pour toi
         </button>

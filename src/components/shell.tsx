@@ -12,6 +12,7 @@ import { apiGet } from '@/lib/fetcher';
 import { Logo, Avatar, PopMenu } from '@/components/ui';
 import { AudioEngine } from '@/components/player/audio-engine';
 import { PlayerBar } from '@/components/player/player-bar';
+import { InstallSuggestion } from '@/components/install-suggestion';
 import { NowPlaying } from '@/components/player/now-playing';
 import { QueuePanel } from '@/components/player/queue-panel';
 import { toast } from '@/stores/toast';
@@ -128,7 +129,7 @@ export function AppShell({ self: selfProp, children }: { self: SelfJSON; childre
       </aside>
 
       {/* ===== Grande vitre de contenu — sur mobile, seul ce conteneur défile ===== */}
-      <div className="h-full overflow-y-auto overscroll-contain md:h-auto md:overflow-visible p-3 md:py-6 md:pl-24 md:pr-6 pb-44 md:pb-32">
+      <div className="h-full overflow-y-auto overflow-x-hidden overscroll-contain md:h-auto md:overflow-x-visible md:overflow-y-visible p-3 md:py-6 md:pl-24 md:pr-6 pb-44 md:pb-32">
         <div className="panel max-w-6xl mx-auto min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100vh-3rem)] flex flex-col">
           {/* En-tête de la vitre */}
           <header className="flex items-center gap-2 px-4 md:px-7 pt-5 pb-4">
@@ -209,6 +210,7 @@ export function AppShell({ self: selfProp, children }: { self: SelfJSON; childre
 
       {/* ===== Lecteur ===== */}
       <PlayerBar />
+      <InstallSuggestion />
       <NowPlaying />
       <QueuePanel />
     </div>

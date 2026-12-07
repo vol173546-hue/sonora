@@ -51,9 +51,9 @@ export default function HomePage() {
           <p className="text-sm text-muted mt-1 mb-4">
             Importez des fichiers audio (MP3, FLAC, WAV, OGG, M4A) ou transférez-les via votre bot Telegram.
           </p>
-          <div className="flex justify-center gap-2">
-            <Link href="/upload" className="btn btn-accent">Importer des morceaux</Link>
-            <Link href="/telegram" className="btn btn-ghost">Connecter Telegram</Link>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/upload" className="btn btn-accent w-full sm:w-auto justify-center">Importer des morceaux</Link>
+            <Link href="/telegram" className="btn btn-ghost w-full sm:w-auto justify-center">Connecter Telegram</Link>
           </div>
         </section>
       )}

@@ -89,7 +89,7 @@ Le seed génère 12 morceaux réels (WAV synthétisés), des pochettes, playlist
 
 **Fait important, respecté par l'architecture :** un bot Telegram ne peut **pas** lire les conversations privées entre un utilisateur et **un autre bot** (bot tiers sans accès). SONORA ne prétend donc pas synchroniser automatiquement votre bot existant. La solution proposée :
 
-1. **Lier son compte** : depuis `Paramètres → Telegram` (ou la page `/telegram`), l'utilisateur génère un **code de liaison à usage unique** (expire). Il l'envoie au bot SONORA sur Telegram ; le serveur associe l'identifiant Telegram à son compte. La page affiche l'état de la liaison et permet de la révoquer.
+1. **Lier son compte** : depuis `Paramètres → Telegram` (ou la page `/telegram`), l'utilisateur appuie sur **« Se connecter avec Telegram »** : SONORA génère un code à usage unique (valable 24 h) et ouvre directement le bot dans Telegram (`https://t.me/<bot>?start=<code>`). L'utilisateur appuie sur **DÉMARRER** dans Telegram ; la liaison se fait automatiquement et la page se met à jour seule (un code manuel `/start CODE` reste disponible en secours). La page affiche l'état de la liaison et permet de la révoquer.
 2. **Recevoir les fichiers** : l'utilisateur **transfère** (ou partage) un fichier audio au bot SONORA depuis n'importe quelle conversation Telegram. Le bot télécharge l'audio via l'API Bot, l'importe dans la bibliothèque du compte lié (métadonnées extraites, doublons détectés) et confirme. Les messages sans audio reçoivent une réponse explicative.
 3. **Import manuel** : les fichiers MP3 reçus de votre bot existant peuvent aussi être glissés dans la page d'import SONORA.
 

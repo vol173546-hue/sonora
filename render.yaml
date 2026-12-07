@@ -12,13 +12,17 @@ services:
     plan: free
     region: frankfurt    # le plus proche de la France ; modifiable
     branch: main
-    buildCommand: npm install && node scripts/gen-icons.mjs && npm run build
+    buildCommand: npm ci && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
+      # Dossier de données — DOIT pointer sur le disque monté (persistance).
+      # Sans le disque (plan Free), les données sont effacées à chaque redéploiement.
+      - key: SONORA_DATA_DIR
+        value: /var/data/sonora
       # Telegram — vos valeurs du .env local
       - key: TELEGRAM_BOT_TOKEN
         sync: false
@@ -35,7 +39,8 @@ services:
         sync: false
 
 # Pour garder vos données (plan Starter requis) : décommentez ces lignes
-# et passez plan: free → starter ci-dessus.
+# et passez plan: free → starter ci-dessus. SONORA_DATA_DIR est déjà réglé
+# sur le chemin du disque ci-dessous.
 #    disk:
 #      name: sonora-data
 #      mountPath: /var/data/sonora

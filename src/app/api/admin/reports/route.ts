@@ -70,6 +70,7 @@ export async function PATCH(req: NextRequest) {
     if (action === 'hide_target') {
       if (report.post_id) db.prepare('UPDATE posts SET hidden = 1 WHERE id = ?').run(report.post_id);
       if (report.comment_id) db.prepare('UPDATE comments SET hidden = 1 WHERE id = ?').run(report.comment_id);
+      if (report.track_id) db.prepare('UPDATE tracks SET shared_publicly = 0 WHERE id = ?').run(report.track_id);
     }
     const newStatus = action === 'dismiss' ? 'dismissed' : 'resolved';
     db.prepare('UPDATE reports SET status = ?, resolved_at = ? WHERE id = ?').run(newStatus, Date.now(), reportId);

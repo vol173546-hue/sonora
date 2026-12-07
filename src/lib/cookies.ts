@@ -17,7 +17,3 @@ export function clearSessionCookie(res: NextResponse): NextResponse {
   res.cookies.set(SESSION_COOKIE, '', { ...base, maxAge: 0 });
   return res;
 }
-
-export function readCookie(req: NextRequest, name: string): string | undefined {
-  return req.cookies.get(name)?.value;
-}

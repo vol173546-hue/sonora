@@ -68,7 +68,8 @@ export default function UploadPage() {
       }
     }
     setBusy(false);
-    window.dispatchEvent(new CustomEvent('sonora:playlists-changed'));
+    // Les listes (bibliothèque, accueil) se rafraîchissent d'elles-mêmes
+    // (useAutoRefresh) ; aucun événement playlist n'a lieu d'être ici.
   };
 
   const doneCount = items.filter((i) => i.status === 'done').length;

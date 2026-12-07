@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { errorResponse, json, requireUser, pageParams } from '@/lib/api';
+import { errorResponse, escapeLike, json, requireUser, pageParams } from '@/lib/api';
 import { db } from '@/db';
 import { trackToJSON } from '@/lib/queries';
 
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     }
     if (q) {
       where.push('(t.title LIKE ? ESCAPE "\\") OR (t.artist LIKE ? ESCAPE "\\") OR (t.album LIKE ? ESCAPE "\\")');
-      const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+      const like = `%${escapeLike(q)}%`;
       whereParams.push(like, like, like);
     }
     if (album) { where.push('t.album = ?'); whereParams.push(album); }

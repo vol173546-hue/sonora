@@ -21,10 +21,6 @@ export interface ExternalTrack {
   coverUrl?: string;
 }
 
-export function searchSourceName(): string {
-  return JAMENDO_CLIENT_ID ? 'Jamendo — musique libre' : 'Internet Archive — domaine public';
-}
-
 /** Recherche des morceaux correspondant à une requête utilisateur. */
 export async function searchExternalTracks(query: string, limit = 5): Promise<ExternalTrack[]> {
   const q = query.trim();

@@ -17,9 +17,11 @@ export function NowPlaying() {
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
   const queueOpen = usePlayer((s) => s.queueOpen);
+  const nowPlayingOpen = usePlayer((s) => s.nowPlayingOpen);
+  const contextLabel = usePlayer((s) => s.contextLabel);
   const p = usePlayer.getState();
 
-  if (!track || !p.nowPlayingOpen) return null;
+  if (!track || !nowPlayingOpen) return null;
 
   const dur = duration || track.durationSec;
   const pct = dur > 0 ? (currentTime / dur) * 100 : 0;
@@ -57,7 +59,7 @@ export function NowPlaying() {
           </button>
           <div className="text-center">
             <p className="text-[11px] uppercase tracking-widest text-muted">En cours de lecture</p>
-            {p.contextLabel && <p className="text-xs text-muted truncate max-w-[180px]">{p.contextLabel}</p>}
+            {contextLabel && <p className="text-xs text-muted truncate max-w-[180px]">{contextLabel}</p>}
           </div>
           <button
             className={`p-2 rounded-full hover:bg-raised ${queueOpen ? 'text-accent' : ''}`}

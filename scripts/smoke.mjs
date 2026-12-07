@@ -113,7 +113,7 @@ async function main() {
     f.append('files', new Blob([wav], { type: 'audio/wav' }), 'Smoke Test - Wavette.wav');
     return f;
   })(), true);
-  ok('détection de doublon (409)', r.status === 400 && r.data?.errors?.[0]?.code === 'duplicate', JSON.stringify(r.data));
+  ok('détection de doublon (400 duplicate)', r.status === 400 && r.data?.errors?.[0]?.code === 'duplicate', JSON.stringify(r.data));
 
   r = await u.req('GET', '/api/tracks');
   ok('liste de la bibliothèque', r.status === 200 && r.data?.total >= 1);

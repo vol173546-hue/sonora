@@ -27,10 +27,11 @@ function createDb(): Database.Database {
 const g = globalThis as unknown as { __sonoraDb?: Database.Database };
 export const db: Database.Database = g.__sonoraDb ?? (g.__sonoraDb = createDb());
 
-// Purge des sessions expirées au démarrage du process (et une fois par jour).
+// Purge des sessions expirées et de l'historique ancien au démarrage (et une fois par jour).
 const purge = () => {
   try {
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+    db.prepare('DELETE FROM play_history WHERE played_at < ?').run(Date.now() - 90 * 24 * 3600 * 1000);
   } catch {
     /* la table n'existe peut-être pas encore (première migration) */
   }

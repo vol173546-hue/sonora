@@ -110,7 +110,7 @@ Le seed génère 12 morceaux réels (WAV synthétisés), des pochettes, playlist
      npm run telegram:poll
      ```
      Laissez ce worker tourner à côté du serveur.
-   - **Webhook (production avec HTTPS)** : appelez `setWebhook` avec l'URL `https://votre-domaine/api/telegram/webhook?secret=VOTRE_SECRET` et renseignez `TELEGRAM_WEBHOOK_SECRET`.
+   - **Webhook (production avec HTTPS)** : lancez `npm run telegram:webhook` (il transmet `secret_token` correctement) et renseignez `TELEGRAM_WEBHOOK_SECRET` — obligatoire, la route refuse tout webhook sans secret.
 4. Définissez `APP_URL` pour que les liens (partage, Telegram) pointent vers votre domaine.
 
 **Sans configuration Telegram**, tout le reste de SONORA fonctionne : la page Telegram affiche les instructions et l'import manuel reste disponible.

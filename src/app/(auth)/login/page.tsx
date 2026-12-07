@@ -48,7 +48,7 @@ export default function LoginPage() {
         </button>
       </form>
       <div className="flex justify-between mt-5 text-sm">
-        <Link href="/forgot" className="text-muted hover:text-ink">Mot de passe oublié ?</Link>
+        <Link href="/register" className="text-muted hover:text-ink">Créer un compte</Link>
         <Link href="/register" className="gradient-text font-semibold">Créer un compte</Link>
       </div>
     </div>

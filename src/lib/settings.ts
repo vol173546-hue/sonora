@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { DEFAULT_MAX_UPLOAD_MB, DEFAULT_STORAGE_GB, TELEGRAM_BOTAPI_DOWNLOAD_LIMIT } from './config';
+import { DEFAULT_MAX_UPLOAD_MB, DEFAULT_STORAGE_GB } from './config';
 
 const DEFAULTS: Record<string, string> = {
   max_upload_mb: String(DEFAULT_MAX_UPLOAD_MB),
@@ -24,7 +24,6 @@ export const getSettings = () => ({
   defaultStorageBytes: () => getNum('default_storage_gb') * 1024 * 1024 * 1024,
   defaultStorageGb: () => getNum('default_storage_gb'),
   registrationOpen: () => (getRaw('registration_open') ?? DEFAULTS.registration_open) === '1',
-  telegramDownloadLimit: TELEGRAM_BOTAPI_DOWNLOAD_LIMIT,
 });
 
 export function setSetting(key: string, value: string): void {

@@ -1,7 +1,7 @@
 import { db } from '@/db';
 import { ApiError } from './api';
-import { parseAudioBuffer, ParsedAudio } from './metadata';
-import { deleteQuiet, writeCoverFile, writeTrackFile, fileExists, mimeFromExt } from './files';
+import { parseAudioBuffer, ParsedAudio, titleFromFilename } from './metadata';
+import { deleteQuiet, writeCoverFile, writeTrackFile, mimeFromExt } from './files';
 import { newId } from './ids';
 import { getSettings } from './settings';
 import { createHash } from 'node:crypto';
@@ -67,11 +67,6 @@ export interface ImportedTrack {
   coverReady?: Promise<void>;
 }
 
-const titleFromFilename = (name: string): string => {
-  const base = path.basename(name, path.extname(name)).replace(/[_]+/g, ' ').trim();
-  return base || 'Sans titre';
-};
-
 export function getStorageUsedBytes(userId: string): number {
   const row = db.prepare('SELECT COALESCE(SUM(size_bytes), 0) AS total FROM tracks WHERE user_id = ?').get(userId) as any;
   return row?.total || 0;
@@ -84,7 +79,6 @@ export function getStorageLimitBytes(userId: string, userLimit: number | null): 
 
 /** Pipeline complet d'import d'un fichier audio (upload manuel ou Telegram). */
 export async function importAudioBuffer(opts: ImportOptions): Promise<ImportedTrack> {
-  const settings = getSettings();
   const { userId, buffer, originalName, source = 'upload', fallback, telegramFileId } = opts;
 
   // 1. Quota

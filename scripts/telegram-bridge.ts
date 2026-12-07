@@ -137,6 +137,7 @@ async function main(): Promise<void> {
 
   /** Rattrape les audios récents du bot source manqués pendant une coupure. */
   const catchUp = async (): Promise<void> => {
+    touchHealthy(); // un cycle démarre : on considère le process vivant tant que rien ne prouve le contraire
     if (!sourceId) return;
     try {
       const recent: any[] = await client.getMessages(source, { limit: 20 });

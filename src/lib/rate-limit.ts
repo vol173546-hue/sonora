@@ -17,6 +17,8 @@ export function rateLimit(key: string, max: number, windowMs: number): { ok: boo
 
 export function clientIp(req: Request): string {
   const fwd = req.headers.get('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0].trim();
+  // Le client contrôle le début de la chaîne ; seul le DERNIER hop est ajouté
+  // par le proxy de confiance (Render) — les précédents sont usurpables.
+  if (fwd) return fwd.split(',').pop()!.trim();
   return req.headers.get('x-real-ip') || 'local';
 }

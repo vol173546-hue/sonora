@@ -7,7 +7,7 @@
  * - Pages et autres requêtes : réseau d'abord, repli sur le cache.
  * - Les fichiers d'application (_next) ne sont jamais interceptés en dev.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const AUDIO_CACHE = `sonora-audio-${VERSION}`;
 const MEDIA_CACHE = `sonora-media-${VERSION}`;
 const SHELL_CACHE = `sonora-shell-${VERSION}`;
@@ -62,12 +62,10 @@ self.addEventListener('fetch', (event) => {
           const hit = await cache.match(req.url);
           if (hit) return hit;
           const res = await fetch(req);
-          if (res.ok && (res.status === 200 || res.status === 206)) {
-            // On ne met en cache que les réponses complètes (200).
-            if (res.status === 200) {
-              cache.put(req.url, res.clone());
-              trimCache(AUDIO_CACHE, MAX_AUDIO_ENTRIES);
-            }
+          if (res.ok && res.status === 200) {
+            // On ne met en cache que les réponses complètes (jamais les 206 de streaming).
+            cache.put(req.url, res.clone());
+            trimCache(AUDIO_CACHE, MAX_AUDIO_ENTRIES);
           }
           return res;
         })()

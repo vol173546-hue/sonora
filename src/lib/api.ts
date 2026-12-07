@@ -15,6 +15,9 @@ export class ApiError extends Error {
 
 export const json = (data: unknown, status = 200): NextResponse => NextResponse.json(data as any, { status });
 
+/** Prépare une requête pour un LIKE SQL : échappe \, % et _ (à utiliser avec ESCAPE '\'). */
+export const escapeLike = (q: string): string => q.replace(/[\\%_]/g, (m) => '\\' + m);
+
 export function fail(message: string, status = 400, code = 'bad_request'): NextResponse {
   return NextResponse.json({ error: message, code }, { status });
 }

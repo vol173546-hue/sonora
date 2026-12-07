@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { checkOrigin, errorResponse, json, fail, requireUser } from '@/lib/api';
-import { writeAvatarFile, deleteQuiet, mimeFromExt } from '@/lib/files';
+import { writeAvatarFile, deleteQuiet, mimeFromExt, serveFile } from '@/lib/files';
 import { db } from '@/db';
 import { IMAGE_EXT_MIME } from '@/lib/config';
 import path from 'node:path';
@@ -33,7 +33,6 @@ export async function GET(req: NextRequest) {
   try {
     const user = requireUser(req);
     if (!user.avatarPath) return new Response('Not found', { status: 404 });
-    const { serveFile } = await import('@/lib/files');
     return serveFile(user.avatarPath, mimeFromExt(user.avatarPath), req.headers.get('range'), 300);
   } catch (e) {
     return errorResponse(e);

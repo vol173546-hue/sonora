@@ -12,10 +12,6 @@ export function ensureDirs(): void {
 
 const abs = (rel: string): string => path.join(DATA_DIR, rel);
 
-export function dataPath(rel: string): string {
-  return abs(rel);
-}
-
 export function writeTrackFile(userId: string, trackId: string, buffer: Buffer, ext: string): string {
   ensureDirs();
   const rel = path.join('audio', userId, `${trackId}${ext}`);

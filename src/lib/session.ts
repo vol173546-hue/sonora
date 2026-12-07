@@ -97,7 +97,3 @@ export function findUserByTelegramId(telegramId: string): SessionUser | null {
     .get(String(telegramId)) as any;
   return rowToUser(row);
 }
-
-export function purgeExpiredSessions(): void {
-  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
-}

@@ -28,8 +28,8 @@ export default function HomePage() {
     loadHome();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Nouveaux imports Telegram etc. : rechargement au retour sur l'onglet + toutes les 30 s.
-  useAutoRefresh(loadHome, 30000);
+  // Nouveaux imports Telegram etc. : rechargement au retour sur l'onglet + toutes les 15 s.
+  useAutoRefresh(loadHome, 15000);
 
   const manualRefresh = async () => {
     setRefreshing(true);

@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   Home, Library, Search, Users, Upload, Settings, ShieldCheck, LogOut,
   Send, Heart, Disc3, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { SelfJSON, PlaylistJSON } from '@/lib/types';
-import { apiGet } from '@/lib/fetcher';
+import { apiGet, apiPost } from '@/lib/fetcher';
 import { Logo, Avatar, PopMenu } from '@/components/ui';
 import { AudioEngine } from '@/components/player/audio-engine';
 import { PlayerBar } from '@/components/player/player-bar';
@@ -29,6 +29,7 @@ const NAV = [
 
 export function AppShell({ self: selfProp, children }: { self: SelfJSON; children: React.ReactNode }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [playlists, setPlaylists] = useState<PlaylistJSON[]>([]);
   // Rendu depuis le store : il se met à jour immédiatement après une modification
@@ -60,7 +61,7 @@ export function AppShell({ self: selfProp, children }: { self: SelfJSON; childre
   }, [router]);
 
   const logout = async () => {
-    await apiGet('/api/auth/logout').catch(() => {});
+    await apiPost('/api/auth/logout').catch(() => {});
     toast('À bientôt !', 'success');
     router.push('/login');
     router.refresh();
@@ -92,7 +93,7 @@ export function AppShell({ self: selfProp, children }: { self: SelfJSON; childre
           href="/library?tab=favorites"
           title="Favoris"
           aria-label="Favoris"
-          className={`icon-orb ${pathname.includes('tab=favorites') ? 'icon-orb-active' : ''}`}
+          className={`icon-orb ${pathname.startsWith('/library') && searchParams.get('tab') === 'favorites' ? 'icon-orb-active' : ''}`}
         >
           <Heart size={19} />
         </Link>

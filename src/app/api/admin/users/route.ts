@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { checkOrigin, errorResponse, json, fail, requireAdmin, ApiError } from '@/lib/api';
+import { checkOrigin, errorResponse, escapeLike, json, fail, requireAdmin, ApiError } from '@/lib/api';
 import { db } from '@/db';
 import { deleteQuiet } from '@/lib/files';
 
@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     requireAdmin(req);
     const url = new URL(req.url);
     const q = (url.searchParams.get('q') || '').trim();
-    const like = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+    const like = `%${escapeLike(q)}%`;
     const total = (db
       .prepare(
         `SELECT COUNT(*) AS c FROM users u
@@ -124,6 +124,9 @@ export async function DELETE(req: NextRequest) {
     for (const f of files) { deleteQuiet(f.file_path); deleteQuiet(f.cover_path); }
     const covers = db.prepare('SELECT cover_path FROM playlists WHERE user_id = ?').all(body.data.userId) as any[];
     for (const c of covers) deleteQuiet(c.cover_path);
+    const extras = db.prepare('SELECT avatar_path, cover_path FROM users WHERE id = ?').get(body.data.userId) as any;
+    if (extras?.avatar_path) deleteQuiet(extras.avatar_path);
+    if (extras?.cover_path) deleteQuiet(extras.cover_path);
 
     db.prepare('DELETE FROM users WHERE id = ?').run(body.data.userId);
     return json({ ok: true });

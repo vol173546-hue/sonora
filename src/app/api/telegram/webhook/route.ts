@@ -13,7 +13,12 @@ export async function POST(req: NextRequest) {
     if (!telegramConfigured()) {
       return json({ ok: true, skipped: 'telegram_not_configured' });
     }
-    if (webhookSecretConfigured()) {
+    if (!webhookSecretConfigured()) {
+      // Route publique : sans secret, n'importe qui pourrait forger des updates.
+      logEvent('error', 'Webhook Telegram : TELEGRAM_WEBHOOK_SECRET non configuré — route refusée');
+      return json({ ok: false, error: 'webhook_secret_missing' }, 503);
+    }
+    {
       const { TELEGRAM_WEBHOOK_SECRET } = await import('@/lib/config');
       const provided = req.headers.get('x-telegram-bot-api-secret-token');
       if (provided !== TELEGRAM_WEBHOOK_SECRET) {

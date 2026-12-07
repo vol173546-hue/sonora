@@ -7,6 +7,7 @@ import { TrackJSON } from '@/lib/types';
 import { apiPost, apiDelete } from '@/lib/fetcher';
 import { toast } from '@/stores/toast';
 import { confirmDialog, promptDialog } from '@/stores/dialog';
+import { useSession } from '@/hooks/use-session';
 import { Modal } from '@/components/ui';
 import { AddToPlaylistContent } from '@/components/tracks/add-to-playlist';
 import { EditTrackDialog } from '@/components/tracks/edit-dialog';
@@ -20,7 +21,11 @@ export function TrackMenuItems({ track, close }: { track: TrackJSON; close: () =
   const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const isOwner = !!track.ownerId;
+  // Le serveur remplit ownerId pour tous : c'est le propriétaire DU morceau,
+  // pas le visiteur. Comparer à la session pour éviter d'afficher des actions
+  // qui échoueraient (modifier/supprimer un morceau partagé par un autre).
+  const selfId = useSession((s) => s.self?.id);
+  const isOwner = !!track.ownerId && track.ownerId === selfId;
 
   const doFavorite = async () => {
     close();

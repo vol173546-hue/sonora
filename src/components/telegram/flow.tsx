@@ -130,7 +130,12 @@ export function TelegramFlow() {
             className="btn btn-danger btn-sm"
             onClick={async () => {
               if (!(await confirmDialog({ title: 'Délier Telegram', message: 'Délier votre compte Telegram ?', confirmLabel: 'Délier' }))) return;
-              await apiDelete('/api/telegram/link');
+              try {
+                await apiDelete('/api/telegram/link');
+              } catch (e: any) {
+                toast(e.message, 'error');
+                return;
+              }
               setLink(null);
               await load();
               await refresh();

@@ -30,7 +30,7 @@ function extFromFormat(fmt: string | undefined, filename: string): string {
   }
 }
 
-const titleFromFilename = (name: string): string => {
+export const titleFromFilename = (name: string): string => {
   const base = path.basename(name, path.extname(name)).replace(/[_]+/g, ' ').trim();
   return base || 'Sans titre';
 };

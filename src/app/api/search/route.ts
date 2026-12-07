@@ -1,10 +1,10 @@
 import { NextRequest } from 'next/server';
-import { errorResponse, json, requireUser } from '@/lib/api';
+import { errorResponse, escapeLike, json, requireUser } from '@/lib/api';
 import { db } from '@/db';
 import { trackToJSON, playlistToJSON, userPublicJSON } from '@/lib/queries';
 
 function like(q: string): string {
-  return `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+  return `%${escapeLike(q)}%`;
 }
 
 /** GET /api/search?q=... — résultats groupés par catégorie. */

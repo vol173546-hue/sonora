@@ -18,6 +18,8 @@ function SearchContent() {
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const p = usePlayer.getState();
 
+  const qRef = useRef('');
+  qRef.current = q;
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const query = q.trim();
@@ -28,10 +30,20 @@ function SearchContent() {
     debounceRef.current = setTimeout(() => {
       setLoading(true);
       apiGet<SearchData>(`/api/search?q=${encodeURIComponent(query)}`)
-        .then(setData)
-        .catch(() => setData(null))
-        .finally(() => setLoading(false));
+        .then((d) => {
+          // ignore une réponse obsolète (l'utilisateur a tapé plus vite que le réseau)
+          if (qRef.current === query) setData(d);
+        })
+        .catch(() => {
+          if (qRef.current === query) setData(null);
+        })
+        .finally(() => {
+          if (qRef.current === query) setLoading(false);
+        });
     }, 300);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [q]);
 
   // Suppression d'un morceau ailleurs : retrait instantané des résultats affichés.

@@ -82,7 +82,10 @@ function LibraryContent() {
   };
 
   const load = useCallback(
-    async (reset: boolean, t = tab, s = sort, pg = page) => {
+    // NB : `page` est volontairement hors des dépendances — tous les appelants
+    // passent le numéro de page explicitement, et dépendre de `page` ferait
+    // recharger la page 1 (et écraser la liste) à chaque « Charger plus ».
+    async (reset: boolean, t = tab, s = sort, pg = 1) => {
       setLoading(true);
       try {
         const res = await apiGet<Paged<TrackJSON>>(buildUrl(t, s, reset ? 1 : pg));
@@ -99,11 +102,13 @@ function LibraryContent() {
         setHasMore(res.hasMore);
         setTotal(res.total);
         if (reset) setPage(1);
+      } catch (e: any) {
+        toast(e?.message || 'Chargement impossible', 'error');
       } finally {
         setLoading(false);
       }
     },
-    [tab, sort, page]
+    [tab, sort]
   );
 
   const refreshTab = useCallback(() => {
@@ -135,8 +140,8 @@ function LibraryContent() {
   }, [refreshTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Capte ce qui arrive côté serveur (ex. musiques importées via Telegram) :
-  // bouton Actualiser + rechargement au retour sur l'onglet + vérification toutes les 30 s.
-  useAutoRefresh(refreshTab, 30000);
+  // bouton Actualiser + rechargement au retour sur l'onglet + vérification toutes les 15 s.
+  useAutoRefresh(refreshTab, 15000);
 
   // Suppression d'un morceau ailleurs dans l'app : retrait instantané de la liste affichée.
   useTrackDeleted((id) => {

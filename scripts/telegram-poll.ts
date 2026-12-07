@@ -25,7 +25,18 @@ async function getUpdates(offset: number): Promise<any[]> {
     body: JSON.stringify({ offset, timeout: 25, allowed_updates: ['message', 'edited_message'] }),
   });
   const data = await res.json();
-  if (!data.ok) throw new Error(`getUpdates: ${data.description}`);
+  if (!data.ok) {
+    // Erreurs de configuration : inutile de retenter en boucle sans explanation.
+    if (data.error_code === 409) {
+      console.error('❌ Conflit (409) : un webhook est actif sur ce bot. Désactivez-le (npm run telegram:webhook -- --remove) ou arrêtez ce worker.');
+      process.exit(1);
+    }
+    if (data.error_code === 401) {
+      console.error('❌ Token invalide (401) : vérifiez TELEGRAM_BOT_TOKEN dans .env.');
+      process.exit(1);
+    }
+    throw new Error(`getUpdates: ${data.description}`);
+  }
   return data.result;
 }
 

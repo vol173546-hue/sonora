@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { TrackJSON } from '@/lib/types';
-import { apiGet, apiPatch, apiPostForm } from '@/lib/fetcher';
+import { apiPatch, apiPostForm } from '@/lib/fetcher';
 import { toast } from '@/stores/toast';
+import { usePlayer } from '@/stores/player';
 import { Modal, Cover, Spinner } from '@/components/ui';
 
 /** Édition des métadonnées + pochette d'un morceau. */
@@ -12,6 +14,7 @@ export function EditTrackDialog({ open, onClose, track }: { open: boolean; onClo
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (track) {
@@ -25,6 +28,13 @@ export function EditTrackDialog({ open, onClose, track }: { open: boolean; onClo
       setCoverFile(null);
     }
   }, [track, open]);
+
+  // Aperçu de la nouvelle pochette : un seul objectURL par fichier, révoqué proprement.
+  const coverPreview = useMemo(
+    () => (coverFile ? URL.createObjectURL(coverFile) : null),
+    [coverFile]
+  );
+  useEffect(() => () => { if (coverPreview) URL.revokeObjectURL(coverPreview); }, [coverPreview]);
 
   if (!track) return null;
 
@@ -43,8 +53,21 @@ export function EditTrackDialog({ open, onClose, track }: { open: boolean; onClo
         fd.append('file', coverFile);
         await apiPostForm(`/api/tracks/${track.id}/cover-art`, fd);
       }
+      // Mise à jour immédiate partout : liste affichée + file du lecteur.
+      usePlayer.getState().updateTrack({
+        ...track,
+        title: form.title.trim(),
+        artist: form.artist.trim(),
+        album: form.album.trim(),
+        genre: form.genre.trim(),
+        year: form.year ? Number(form.year) : null,
+        ...(coverFile
+          ? { coverUrl: `/api/tracks/${track.id}/cover?v=${Date.now()}`, hasCover: true }
+          : {}),
+      });
       toast('Informations mises à jour', 'success');
       onClose();
+      router.refresh();
     } catch (e: any) {
       toast(e.message, 'error');
     } finally {
@@ -57,7 +80,7 @@ export function EditTrackDialog({ open, onClose, track }: { open: boolean; onClo
   return (
     <Modal open={open} onClose={onClose} title="Modifier le morceau">
       <div className="flex gap-4 mb-4">
-        <Cover src={coverFile ? URL.createObjectURL(coverFile) : track.coverUrl} seed={track.id + track.title} className="w-24 h-24 shrink-0" iconSize={28} />
+        <Cover src={coverPreview || track.coverUrl} seed={track.id + track.title} className="w-24 h-24 shrink-0" iconSize={28} />
         <div className="flex flex-col justify-end gap-2">
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
             onChange={(e) => setCoverFile(e.target.files?.[0] || null)} />

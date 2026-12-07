@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
     "reset-content": "tsx scripts/reset-content.ts",
+    "set-admin": "tsx scripts/set-admin.ts",
     "telegram:poll": "tsx scripts/telegram-poll.ts",
     "telegram:bridge": "tsx scripts/telegram-bridge.ts",
     "smoke": "node scripts/smoke.mjs"

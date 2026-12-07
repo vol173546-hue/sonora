@@ -62,6 +62,7 @@ export async function PATCH(req: NextRequest) {
     switch (action) {
       case 'suspend':
         if (target.id === admin.id) throw new ApiError('Vous ne pouvez pas suspendre votre propre compte.', 400, 'self');
+        if (target.role === 'admin') throw new ApiError("L'administrateur unique ne peut pas être suspendu.", 403, 'single_admin');
         db.prepare('UPDATE users SET suspended_at = ?, updated_at = ? WHERE id = ?').run(Date.now(), Date.now(), userId);
         db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
         break;
@@ -69,6 +70,13 @@ export async function PATCH(req: NextRequest) {
         db.prepare('UPDATE users SET suspended_at = NULL, updated_at = ? WHERE id = ?').run(Date.now(), userId);
         break;
       case 'promote':
+        // Un seul compte admin à la fois : promotion refusée s'il en existe déjà un autre.
+        {
+          const otherAdmin = db
+            .prepare("SELECT id FROM users WHERE role = 'admin' AND id != ? LIMIT 1")
+            .get(userId);
+          if (otherAdmin) throw new ApiError('Un seul compte administrateur est autorisé. Rétrogradez-le d\u2019abord.', 403, 'single_admin');
+        }
         db.prepare("UPDATE users SET role = 'admin', updated_at = ? WHERE id = ?").run(Date.now(), userId);
         break;
       case 'demote':
@@ -98,6 +106,12 @@ export async function DELETE(req: NextRequest) {
     const body = DeleteBody.safeParse(await req.json());
     if (!body.success) return fail('userId requis.', 400, 'validation');
     if (body.data.userId === admin.id) throw new ApiError('Vous ne pouvez pas supprimer votre propre compte.', 400, 'self');
+
+    const targetUser = db.prepare('SELECT id, role, username FROM users WHERE id = ?').get(body.data.userId) as any;
+    if (!targetUser) throw new ApiError('Utilisateur introuvable.', 404, 'not_found');
+    if (targetUser.role === 'admin') {
+      throw new ApiError("L'administrateur unique ne peut pas être supprimé depuis l'interface.", 403, 'single_admin');
+    }
 
     const files = db.prepare('SELECT file_path, cover_path FROM tracks WHERE user_id = ?').all(body.data.userId) as any[];
     for (const f of files) { deleteQuiet(f.file_path); deleteQuiet(f.cover_path); }

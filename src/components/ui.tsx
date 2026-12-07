@@ -1,6 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Music, X, Loader2, Moon, Sun } from 'lucide-react';
 import { hashHue, initials } from '@/lib/format';
 import { useToast } from '@/stores/toast';
@@ -239,28 +240,66 @@ export function PopMenu({
   align?: 'left' | 'right';
 }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
+  /* Positionne le menu au point d'ancrage du bouton, toujours dans l'écran. */
   useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    const place = () => {
+      const rect = ref.current?.getBoundingClientRect();
+      const menu = menuRef.current;
+      if (!rect || !menu) return;
+      const mw = menu.offsetWidth;
+      const mh = menu.offsetHeight;
+      const margin = 8;
+      let left = align === 'right' ? rect.right - mw : rect.left;
+      left = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - mw - margin));
+      let top = rect.bottom + 6;
+      if (top + mh > window.innerHeight - margin) {
+        top = Math.max(margin, rect.top - mh - 6);
+      }
+      setPos({ top, left });
     };
+    place();
+    const close = () => setOpen(false);
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (ref.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', close, true);
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', close, true);
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, align]);
 
   return (
     <div className="relative" ref={ref}>
       <div onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen((o) => !o); }}>{button}</div>
-      {open && (
-        <div
-          className={`menu-pop absolute z-50 mt-1 ${align === 'right' ? 'right-0' : 'left-0'} anim-fade`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {typeof children === 'function' ? children(() => setOpen(false)) : children}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="menu-pop fixed z-[90] anim-fade"
+            style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {typeof children === 'function' ? children(() => setOpen(false)) : children}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

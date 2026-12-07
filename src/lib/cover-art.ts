@@ -12,7 +12,9 @@ export interface CoverHit {
   source: string;
 }
 
-const cache = new Map<string, CoverHit | null>();
+const cache = new Map<string, { hit: CoverHit | null; at: number }>();
+/** Un résultat VIDE n'est mis en cache que temporairement : on retente plus tard. */
+const NEGATIVE_TTL_MS = 10 * 60 * 1000;
 
 function looksUnknown(value: string): boolean {
   return /^(artiste inconnu|unknown artist|unknown|sans titre|untitled|inconnu|piste audio)$/i.test(value.trim());
@@ -20,10 +22,13 @@ function looksUnknown(value: string): boolean {
 
 export async function fetchOnlineCover(title: string, artist: string): Promise<CoverHit | null> {
   const cleanTitle = (title || '').trim();
-  const cleanArtist = (artist || '').trim();
+  let cleanArtist = (artist || '').trim();
   if (!cleanTitle || looksUnknown(cleanTitle)) return null;
+  // Un artiste inconnu ne doit jamais polluer la recherche (« Artiste inconnu Wavette » ne trouve rien).
+  if (looksUnknown(cleanArtist)) cleanArtist = '';
   const key = `${cleanArtist} | ${cleanTitle}`.toLowerCase();
-  if (cache.has(key)) return cache.get(key)!;
+  const cached = cache.get(key);
+  if (cached && (cached.hit || Date.now() - cached.at < NEGATIVE_TTL_MS)) return cached.hit;
 
   let hit: CoverHit | null = null;
   try {
@@ -34,7 +39,7 @@ export async function fetchOnlineCover(title: string, artist: string): Promise<C
   } catch (e) {
     logEvent('warn', 'Recherche de pochette échouée', { error: String(e) });
   }
-  cache.set(key, hit);
+  cache.set(key, { hit, at: Date.now() });
   return hit;
 }
 

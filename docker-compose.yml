@@ -1,0 +1,69 @@
+# SONORA sur Oracle Cloud Free — tout-en-un.
+# Une seule commande sur le serveur : docker compose up -d
+#
+# Ce que ça lance :
+#  - caddy   : HTTPS automatique (renouvelle les certificats tout seul) + reverse proxy
+#  - app     : l'application Next.js (le site)
+#  - bots    : les workers Telegram (poll + pont) — les importations tournent 24/7
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Domaine et email utilisés pour le certificat HTTPS (gratuit, Let's Encrypt)
+      - SONORA_DOMAIN=${SONORA_DOMAIN}
+      - ACME_EMAIL=${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - SONORA_DATA_DIR=/data/sonora
+      - APP_URL=https://${SONORA_DOMAIN}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}
+      - TELEGRAM_CYBER_BOT_USERNAME=${TELEGRAM_CYBER_BOT_USERNAME}
+      - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET}
+      - ADMIN_EMAILS=${ADMIN_EMAILS}
+    volumes:
+      # TOUTES les données (base SQLite + musiques) survivent aux redémarrages.
+      - sonora_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  bots:
+    build: .
+    restart: unless-stopped
+    command: ["node", "scripts/telegram-supervisor.mjs"]
+    environment:
+      - SONORA_DATA_DIR=/data/sonora
+      - APP_URL=https://${SONORA_DOMAIN}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}
+      - TELEGRAM_CYBER_BOT_USERNAME=${TELEGRAM_CYBER_BOT_USERNAME}
+      - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET}
+    volumes:
+      - sonora_data:/data
+    depends_on:
+      - app
+
+volumes:
+  sonora_data:
+  caddy_data:
+  caddy_config:

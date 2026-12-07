@@ -1,0 +1,12 @@
+node_modules
+.next
+data
+certificates
+*.log
+.env
+.env.local
+sonora
+sonora-c
+docs
+.git
+tsconfig.tsbuildinfo

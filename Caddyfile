@@ -1,0 +1,6 @@
+# HTTPS automatique pour SONORA.
+# Remplacez simplement le domaine dans le .env (SONORA_DOMAIN) : caddy fait le reste.
+
+{$SONORA_DOMAIN} {
+	reverse_proxy app:3000
+}

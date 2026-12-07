@@ -6,6 +6,7 @@ import { usePlayer } from '@/stores/player';
 import { TrackJSON } from '@/lib/types';
 import { apiPost, apiDelete } from '@/lib/fetcher';
 import { toast } from '@/stores/toast';
+import { confirmDialog, promptDialog } from '@/stores/dialog';
 import { Modal } from '@/components/ui';
 import { AddToPlaylistContent } from '@/components/tracks/add-to-playlist';
 import { EditTrackDialog } from '@/components/tracks/edit-dialog';
@@ -51,7 +52,7 @@ export function TrackMenuItems({ track, close }: { track: TrackJSON; close: () =
 
   const doDelete = async () => {
     close();
-    if (!confirm(`Supprimer « ${track.title} » de votre bibliothèque ? Cette action est définitive.`)) return;
+    if (!(await confirmDialog({ title: 'Supprimer le morceau', message: `Supprimer « ${track.title} » de votre bibliothèque ? Cette action est définitive.`, danger: true, confirmLabel: 'Supprimer' }))) return;
     try {
       await apiDelete(`/api/tracks/${track.id}`);
       toast('Morceau supprimé', 'success');
@@ -63,7 +64,7 @@ export function TrackMenuItems({ track, close }: { track: TrackJSON; close: () =
 
   const doReport = async () => {
     close();
-    const reason = prompt('Motif du signalement ?', 'Contenu inapproprié');
+    const reason = await promptDialog({ title: 'Motif du signalement ?', defaultValue: 'Contenu inapproprié', confirmLabel: 'Signaler' });
     if (!reason) return;
     try {
       await apiPost('/api/reports', { trackId: track.id, reason });

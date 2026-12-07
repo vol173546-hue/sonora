@@ -48,7 +48,9 @@ async function main(): Promise<void> {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const saved = fs.existsSync(SESSION_FILE) ? fs.readFileSync(SESSION_FILE, 'utf8').trim() : '';
   const client = new TelegramClient(new StringSession(saved), apiId, apiHash, {
-    connectionRetries: 5,
+    connectionRetries: 10,
+    // WSS (443, TLS) : bien plus stable que TCP:80 quand Telegram est bridé.
+    useWSS: true,
   });
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });

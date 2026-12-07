@@ -8,6 +8,7 @@ import { Avatar, Cover, PopMenu, Spinner } from '@/components/ui';
 import { fmtTime, timeAgo } from '@/lib/format';
 import { apiPost, apiDelete, apiGet } from '@/lib/fetcher';
 import { toast } from '@/stores/toast';
+import { confirmDialog, promptDialog } from '@/stores/dialog';
 import { usePlayer } from '@/stores/player';
 import { useSession } from '@/hooks/use-session';
 
@@ -71,7 +72,7 @@ export function PostCard({ post, onDelete }: { post: PostJSON; onDelete?: (id: s
   };
 
   const remove = async () => {
-    if (!confirm('Supprimer cette publication ?')) return;
+    if (!(await confirmDialog({ title: 'Supprimer la publication', message: 'Supprimer cette publication ?', danger: true, confirmLabel: 'Supprimer' }))) return;
     try {
       await apiDelete(`/api/posts/${post.id}`);
       onDelete?.(post.id);
@@ -82,7 +83,7 @@ export function PostCard({ post, onDelete }: { post: PostJSON; onDelete?: (id: s
   };
 
   const report = async () => {
-    const reason = prompt('Motif du signalement ?', 'Contenu inapproprié');
+    const reason = await promptDialog({ title: 'Motif du signalement ?', defaultValue: 'Contenu inapproprié', confirmLabel: 'Signaler' });
     if (!reason) return;
     try {
       await apiPost('/api/reports', { postId: post.id, reason });

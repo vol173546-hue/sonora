@@ -33,6 +33,7 @@ interface PlayerState {
   cycleRepeat: () => void;
   addToQueue: (track: TrackJSON, atEnd?: boolean) => void;
   removeFromQueue: (i: number) => void;
+  removeTrackById: (trackId: string) => void;
   clearQueueUpcoming: () => void;
   setProgress: (t: number, d?: number) => void;
   setNowPlayingOpen: (b: boolean) => void;
@@ -170,6 +171,14 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (i === index) return; // ne pas retirer le morceau en cours
     const nq = queue.filter((_, idx) => idx !== i);
     set({ queue: nq, index: i < index ? index - 1 : index });
+  },
+
+  /** Retire un morceau supprimé de la file d'attente (sauf s'il est en cours de lecture). */
+  removeTrackById: (trackId) => {
+    const { queue, index } = get();
+    const i = queue.findIndex((t) => t.id === trackId);
+    if (i === -1 || i === index) return;
+    set({ queue: queue.filter((_, idx) => idx !== i), index: i < index ? index - 1 : index });
   },
 
   clearQueueUpcoming: () => {

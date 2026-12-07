@@ -10,6 +10,7 @@ import { Spinner, Avatar, EmptyState } from '@/components/ui';
 import { useSession } from '@/hooks/use-session';
 import { fmtBytes, fmtNumber, timeAgo, fmtDate } from '@/lib/format';
 import { toast } from '@/stores/toast';
+import { confirmDialog, alertDialog } from '@/stores/dialog';
 
 interface Stats {
   users: number; suspendedUsers: number; usersLast7d: number; activeSessions: number;
@@ -275,17 +276,17 @@ function UsersTab() {
   };
 
   const resetPassword = async (userId: string, username: string) => {
-    if (!confirm(`Réinitialiser le mot de passe de @${username} ?`)) return;
+    if (!(await confirmDialog({ title: 'Réinitialiser le mot de passe', message: `Réinitialiser le mot de passe de @${username} ?` }))) return;
     try {
       const res = await apiPost<{ tempPassword: string }>('/api/admin/users/reset-password', { userId });
-      alert(`Nouveau mot de passe temporaire pour @${username} :\n\n${res.tempPassword}\n\nCommuniquez-le à l'utilisateur (il pourra le changer dans ses paramètres).`);
+      alertDialog(`Nouveau mot de passe temporaire pour @${username} :\n\n${res.tempPassword}\n\nCommuniquez-le à l'utilisateur (il pourra le changer dans ses paramètres).`, 'Mot de passe réinitialisé');
     } catch (e: any) {
       toast(e.message, 'error');
     }
   };
 
   const removeUser = async (userId: string, username: string) => {
-    if (!confirm(`SUPPRIMER DÉFINITIVEMENT le compte @${username} et tous ses fichiers ?`)) return;
+    if (!(await confirmDialog({ title: 'Supprimer le compte', message: `SUPPRIMER DÉFINITIVEMENT le compte @${username} et tous ses fichiers ?`, danger: true, confirmLabel: 'Supprimer' }))) return;
     try {
       await apiDelete('/api/admin/users', { userId });
       toast('Compte supprimé', 'success');

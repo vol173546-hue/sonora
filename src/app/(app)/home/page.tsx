@@ -11,6 +11,7 @@ import { usePlayer } from '@/stores/player';
 import { greeting, fmtBytes, timeAgo } from '@/lib/format';
 import { useSession } from '@/hooks/use-session';
 import { PostCard } from '@/components/community/post-card';
+import { useTrackDeleted } from '@/hooks/use-track-deleted';
 
 export default function HomePage() {
   const { self } = useSession();
@@ -20,6 +21,23 @@ export default function HomePage() {
   useEffect(() => {
     apiGet<HomeData>('/api/home').then(setData).catch(() => setData(null));
   }, []);
+
+  // Morceau supprimé ailleurs : retrait instantané des listes d'accueil.
+  useTrackDeleted((id) =>
+    setData((d) =>
+      d
+        ? {
+            ...d,
+            continueListening: d.continueListening.filter((x) => x.track.id !== id),
+            recent: d.recent.filter((t) => t.id !== id),
+            favorites: d.favorites.filter((t) => t.id !== id),
+            recommended: d.recommended.filter((t) => t.id !== id),
+            trending: d.trending.filter((x) => x.track.id !== id),
+            stats: { ...d.stats, tracks: Math.max(0, d.stats.tracks - 1) },
+          }
+        : d
+    )
+  );
 
   if (!data || !self) {
     return <Spinner className="mx-auto my-24" size={28} />;

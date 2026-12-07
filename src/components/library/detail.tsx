@@ -9,6 +9,7 @@ import { apiGet } from '@/lib/fetcher';
 import { Spinner, Cover, EmptyState } from '@/components/ui';
 import { TrackList } from '@/components/tracks/track-list';
 import { usePlayer } from '@/stores/player';
+import { useTrackDeleted } from '@/hooks/use-track-deleted';
 import { fmtTime } from '@/lib/format';
 
 function decodeKey(key: string): { artist: string; album: string } {
@@ -35,6 +36,9 @@ export function AlbumDetail({ kind }: { kind: 'album' | 'artist' }) {
       .then((d) => setTracks(d.items))
       .catch(() => setTracks([]));
   }, [key, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Suppression instantanée dans la liste affichée.
+  useTrackDeleted((id) => setTracks((prev) => (prev ? prev.filter((t) => t.id !== id) : prev)));
 
   if (tracks === null) return <Spinner className="mx-auto my-24" size={26} />;
 

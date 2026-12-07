@@ -10,6 +10,7 @@ import { TrackList } from '@/components/tracks/track-list';
 import { PlaylistGrid, EntityCard } from '@/components/tracks/track-grid';
 import { usePlayer } from '@/stores/player';
 import { toast } from '@/stores/toast';
+import { useTrackDeleted } from '@/hooks/use-track-deleted';
 
 const TABS = [
   { id: 'tracks', label: 'Tous', icon: Music },
@@ -105,6 +106,12 @@ function LibraryContent() {
       apiGet<{ items: ArtistItem[] }>('/api/library/artists').then((d) => setArtists(d.items)).catch(() => setArtists([]));
     }
   }, [tab, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Suppression d'un morceau ailleurs dans l'app : retrait instantané de la liste affichée.
+  useTrackDeleted((id) => {
+    setTracks((prev) => prev.filter((t) => t.id !== id));
+    setTotal((t) => Math.max(0, t - 1));
+  });
 
   const setParam = (k: string, v: string) => {
     const next = new URLSearchParams(params.toString());

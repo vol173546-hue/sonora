@@ -6,6 +6,7 @@ import { TelegramStatus } from '@/lib/types';
 import { apiGet, apiPost, apiDelete } from '@/lib/fetcher';
 import { Spinner } from '@/components/ui';
 import { toast } from '@/stores/toast';
+import { confirmDialog } from '@/stores/dialog';
 import { useSession } from '@/hooks/use-session';
 
 interface LinkInfo {
@@ -128,7 +129,7 @@ export function TelegramFlow() {
           <button
             className="btn btn-danger btn-sm"
             onClick={async () => {
-              if (!confirm('Délier votre compte Telegram ?')) return;
+              if (!(await confirmDialog({ title: 'Délier Telegram', message: 'Délier votre compte Telegram ?', confirmLabel: 'Délier' }))) return;
               await apiDelete('/api/telegram/link');
               setLink(null);
               await load();

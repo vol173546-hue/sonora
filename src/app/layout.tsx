@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ToastContainer } from '@/components/ui';
+import { DialogHost } from '@/components/dialog-host';
 import { SplashGate } from '@/components/splash-gate';
 import { SwRegister } from '@/components/sw-register';
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SplashGate />
         {children}
         <ToastContainer />
+        <DialogHost />
         <SwRegister />
       </body>
     </html>

@@ -9,6 +9,7 @@ import { Spinner, EmptyState, Cover, Avatar } from '@/components/ui';
 import { TrackList } from '@/components/tracks/track-list';
 import { PlaylistCard } from '@/components/tracks/track-grid';
 import { usePlayer } from '@/stores/player';
+import { useTrackDeleted } from '@/hooks/use-track-deleted';
 
 function SearchContent() {
   const [q, setQ] = useState('');
@@ -32,6 +33,11 @@ function SearchContent() {
         .finally(() => setLoading(false));
     }, 300);
   }, [q]);
+
+  // Suppression d'un morceau ailleurs : retrait instantané des résultats affichés.
+  useTrackDeleted((id) =>
+    setData((d) => (d ? { ...d, tracks: d.tracks.filter((t) => t.id !== id), communityTracks: d.communityTracks.filter((t) => t.id !== id) } : d))
+  );
 
   const hasResults = data && (data.tracks.length || data.communityTracks.length || data.playlists.length || data.users.length || data.albums.length || data.artists.length);
 

@@ -16,6 +16,7 @@ import { InstallSuggestion } from '@/components/install-suggestion';
 import { NowPlaying } from '@/components/player/now-playing';
 import { QueuePanel } from '@/components/player/queue-panel';
 import { toast } from '@/stores/toast';
+import { usePlayer } from '@/stores/player';
 import { useSession } from '@/hooks/use-session';
 
 const NAV = [
@@ -48,8 +49,12 @@ export function AppShell({ self: selfProp, children }: { self: SelfJSON; childre
   }, []);
 
   useEffect(() => {
-    // repère les suppressions de morceaux pour rafraîchir les listes
-    const h = () => router.refresh();
+    // repère les suppressions de morceaux : retire de la file du lecteur + rafraîchit les listes
+    const h = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      usePlayer.getState().removeTrackById(id);
+      router.refresh();
+    };
     window.addEventListener('sonora:track-deleted', h);
     return () => window.removeEventListener('sonora:track-deleted', h);
   }, [router]);

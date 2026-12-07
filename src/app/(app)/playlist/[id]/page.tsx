@@ -10,6 +10,7 @@ import { TrackRow } from '@/components/tracks/track-list';
 import { usePlayer } from '@/stores/player';
 import { fmtTime } from '@/lib/format';
 import { toast } from '@/stores/toast';
+import { confirmDialog } from '@/stores/dialog';
 
 export default function PlaylistPage() {
   const { id } = useParams<{ id: string }>();
@@ -167,7 +168,7 @@ export default function PlaylistPage() {
                     </button>
                     <button
                       className="menu-item menu-item-danger"
-                      onClick={() => { close(); if (confirm(`Supprimer la playlist « ${playlist.name} » ?`)) deletePlaylist(); }}
+                      onClick={async () => { close(); if (await confirmDialog({ title: 'Supprimer la playlist', message: `Supprimer la playlist « ${playlist.name} » ?`, danger: true, confirmLabel: 'Supprimer' })) deletePlaylist(); }}
                     >
                       <Trash2 size={15} /> Supprimer la playlist
                     </button>

@@ -9,3 +9,6 @@ certificates/
 .DS_Store
 tsconfig.tsbuildinfo
 poll.log
+/sonora/
+/sonora-c/
+bridge.log

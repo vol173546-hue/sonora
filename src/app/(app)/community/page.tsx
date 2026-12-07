@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Flame, ListMusic, Music, Users, UserPlus } from 'lucide-react';
+import { Flame, ListMusic, Music, Users, UserPlus, Sparkles } from 'lucide-react';
 import { PostJSON, PlaylistJSON, TrackJSON, UserPublicJSON } from '@/lib/types';
 import { apiGet, apiPost, apiDelete } from '@/lib/fetcher';
 import { Spinner, Avatar } from '@/components/ui';
@@ -19,13 +19,13 @@ interface DiscoverData {
 }
 
 export default function CommunityPage() {
-  const [tab, setTab] = useState<'all' | 'following'>('all');
+  const [tab, setTab] = useState<'foryou' | 'all' | 'following'>('foryou');
   const [posts, setPosts] = useState<PostJSON[] | null>(null);
   const [discover, setDiscover] = useState<DiscoverData | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
 
-  const loadFeed = (t: 'all' | 'following', pg: number, reset: boolean) => {
+  const loadFeed = (t: 'foryou' | 'all' | 'following', pg: number, reset: boolean) => {
     setPosts((prev) => (reset ? null : prev));
     apiGet<{ items: PostJSON[]; hasMore: boolean }>(`/api/feed?tab=${t}&page=${pg}&limit=10`)
       .then((d) => {
@@ -51,6 +51,9 @@ export default function CommunityPage() {
       <Composer onPosted={() => loadFeed(tab, 1, true)} />
 
       <div className="flex gap-2">
+        <button className={`chip ${tab === 'foryou' ? 'chip-active' : ''}`} onClick={() => setTab('foryou')}>
+          <Sparkles size={13} /> Pour toi
+        </button>
         <button className={`chip ${tab === 'all' ? 'chip-active' : ''}`} onClick={() => setTab('all')}>
           <Flame size={13} /> Tout
         </button>
@@ -68,7 +71,9 @@ export default function CommunityPage() {
             <div className="card p-8 text-center text-sm text-muted">
               {tab === 'following'
                 ? "Vos abonnements n'ont rien publié pour l'instant. Découvrez des profils ci-contre →"
-                : 'Aucune publication pour le moment — soyez le premier à partager !'}
+                : tab === 'foryou'
+                  ? "Rien à recommander pour l'instant — écoutez et partagez des morceaux, et le fil s'adaptera à vos goûts."
+                  : 'Aucune publication pour le moment — soyez le premier à partager !'}
             </div>
           ) : (
             <>

@@ -7,15 +7,24 @@ import {
 } from 'lucide-react';
 import { apiGet, apiPatch, apiDelete, apiPost } from '@/lib/fetcher';
 import { Spinner, Avatar, EmptyState } from '@/components/ui';
+import { useSession } from '@/hooks/use-session';
 import { fmtBytes, fmtNumber, timeAgo, fmtDate } from '@/lib/format';
 import { toast } from '@/stores/toast';
 
 interface Stats {
-  users: number; suspendedUsers: number; tracks: number; tracksLast7d: number;
+  users: number; suspendedUsers: number; usersLast7d: number; activeSessions: number;
+  tracks: number; tracksLast7d: number; tracksPrev7d: number;
   storageBytes: number; playlists: number; publicPlaylists: number; posts: number;
-  hiddenPosts: number; comments: number; openReports: number; telegramLinked: number;
+  postsLast7d: number; hiddenPosts: number; comments: number; commentsLast7d: number;
+  playsLast7d: number; playsPrev7d: number;
+  openReports: number; telegramLinked: number;
   errorsLast7d: number;
   topTracks: { id: string; title: string; artist: string; play_count: number; username: string }[];
+  uploadsPerDay: { day: string; count: number }[];
+  playsPerDay: { day: string; count: number }[];
+  storageByUser: { username: string; display_name: string; bytes: number; tracks: number }[];
+  recentUsers: { username: string; display_name: string; avatar_path: string | null; created_at: number }[];
+  recentErrors: { level: string; message: string; created_at: number }[];
 }
 interface AdminUser {
   id: string; username: string; email: string; displayName: string; role: string;
@@ -38,6 +47,10 @@ const TABS = [
 
 export default function AdminPage() {
   const [tab, setTab] = useState('overview');
+  const self = useSession((s) => s.self);
+  if (self && self.role !== 'admin') {
+    return <EmptyState icon={<ShieldOff size={36} />} title="Accès réservé aux administrateurs" />;
+  }
   return (
     <div className="flex flex-col gap-6 anim-fade-up">
       <header>
@@ -68,13 +81,21 @@ function Overview() {
   if (!stats) return <Spinner className="mx-auto my-16" />;
 
   const cards = [
-    { label: 'Utilisateurs', value: fmtNumber(stats.users), sub: `${stats.suspendedUsers} suspendu(s)` },
+    { label: 'Utilisateurs', value: fmtNumber(stats.users), sub: `+${stats.usersLast7d} cette semaine · ${stats.suspendedUsers} suspendu(s)` },
     { label: 'Morceaux', value: fmtNumber(stats.tracks), sub: `+${stats.tracksLast7d} cette semaine` },
     { label: 'Stockage', value: fmtBytes(stats.storageBytes), sub: `${stats.telegramLinked} comptes Telegram liés` },
     { label: 'Playlists', value: fmtNumber(stats.playlists), sub: `${stats.publicPlaylists} publiques` },
-    { label: 'Publications', value: fmtNumber(stats.posts), sub: `${stats.hiddenPosts} masquée(s)` },
-    { label: 'Signalements', value: fmtNumber(stats.openReports), sub: 'en attente' },
+    { label: 'Publications', value: fmtNumber(stats.posts), sub: `+${stats.postsLast7d} cette semaine · ${stats.hiddenPosts} masquée(s)` },
+    { label: 'Sessions actives', value: fmtNumber(stats.activeSessions), sub: `${stats.openReports} signalement(s) en attente` },
   ];
+
+  const delta = (a: number, b: number): { pct: number | null; up: boolean } => {
+    if (b === 0) return { pct: a > 0 ? 100 : null, up: a >= b };
+    const pct = Math.round(((a - b) / b) * 100);
+    return { pct, up: pct >= 0 };
+  };
+  const playsDelta = delta(stats.playsLast7d, stats.playsPrev7d);
+  const uploadsDelta = delta(stats.tracksLast7d, stats.tracksPrev7d);
 
   return (
     <div className="flex flex-col gap-6">
@@ -87,6 +108,69 @@ function Overview() {
           </div>
         ))}
       </div>
+
+      {/* Comparaisons 7 jours vs 7 jours précédents */}
+      <div className="grid sm:grid-cols-2 gap-3">
+        <div className="card p-4">
+          <p className="text-xs text-muted">Écoutes — 7 derniers jours</p>
+          <p className="font-display font-bold text-2xl mt-1">{fmtNumber(stats.playsLast7d)}</p>
+          <p className={`text-xs mt-0.5 ${playsDelta.up ? 'text-ok' : 'text-danger'}`}>
+            {playsDelta.pct === null ? 'Aucune écoute la semaine précédente' : `${playsDelta.up ? '▲' : '▼'} ${Math.abs(playsDelta.pct)} % vs 7 jours précédents (${fmtNumber(stats.playsPrev7d)})`}
+          </p>
+        </div>
+        <div className="card p-4">
+          <p className="text-xs text-muted">Importations — 7 derniers jours</p>
+          <p className="font-display font-bold text-2xl mt-1">{fmtNumber(stats.tracksLast7d)}</p>
+          <p className={`text-xs mt-0.5 ${uploadsDelta.up ? 'text-ok' : 'text-danger'}`}>
+            {uploadsDelta.pct === null ? 'Aucun import la semaine précédente' : `${uploadsDelta.up ? '▲' : '▼'} ${Math.abs(uploadsDelta.pct)} % vs 7 jours précédents (${fmtNumber(stats.tracksPrev7d)})`}
+          </p>
+        </div>
+      </div>
+
+      {/* Activité des 14 derniers jours */}
+      <DailyChart title="Activité des 14 derniers jours" uploads={stats.uploadsPerDay} plays={stats.playsPerDay} />
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        {/* Stockage par utilisateur */}
+        {stats.storageByUser.length > 0 && (
+          <div className="card p-4">
+            <h3 className="font-display font-semibold text-sm mb-3">Stockage par utilisateur</h3>
+            <div className="flex flex-col gap-2.5">
+              {stats.storageByUser.map((u) => {
+                const max = Math.max(...stats.storageByUser.map((x) => x.bytes), 1);
+                return (
+                  <div key={u.username} className="text-sm">
+                    <div className="flex justify-between mb-1">
+                      <span className="truncate">@{u.username} <span className="text-muted">· {u.tracks} morceau(x)</span></span>
+                      <span className="text-muted text-xs">{fmtBytes(u.bytes)}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-raised overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${Math.max(2, (u.bytes / max) * 100)}%`, background: 'linear-gradient(90deg, var(--accent), var(--accent-2))' }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Derniers comptes créés */}
+        {stats.recentUsers.length > 0 && (
+          <div className="card p-4">
+            <h3 className="font-display font-semibold text-sm mb-3">Derniers comptes créés</h3>
+            <div className="flex flex-col divide-y divide-line">
+              {stats.recentUsers.map((u) => (
+                <div key={u.username} className="flex items-center gap-3 py-2 text-sm">
+                  <Avatar src={u.avatar_path ? `/api/users/${u.username}/avatar` : null} name={u.display_name || u.username} size={26} />
+                  <span className="flex-1 truncate">{u.display_name || u.username} <span className="text-muted">@{u.username}</span></span>
+                  <span className="text-xs text-muted">{fmtDate(u.created_at)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       {stats.topTracks.length > 0 && (
         <div className="card p-4">
           <h3 className="font-display font-semibold text-sm mb-3">Morceaux les plus écoutés</h3>
@@ -102,9 +186,67 @@ function Overview() {
           </div>
         </div>
       )}
+
+      {/* Derniers incidents techniques */}
+      {stats.recentErrors.length > 0 && (
+        <div className="card p-4">
+          <h3 className="font-display font-semibold text-sm mb-3">Derniers incidents</h3>
+          <div className="flex flex-col divide-y divide-line text-sm">
+            {stats.recentErrors.map((e, i) => (
+              <div key={i} className="flex items-start gap-2 py-2">
+                <span className={`text-xs font-semibold shrink-0 ${e.level === 'error' ? 'text-danger' : 'text-muted'}`}>
+                  {e.level === 'error' ? 'ERREUR' : 'alerte'}
+                </span>
+                <span className="flex-1 text-muted break-all line-clamp-2">{e.message}</span>
+                <span className="text-xs text-muted shrink-0">{timeAgo(e.created_at)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {stats.errorsLast7d > 0 && (
         <p className="text-sm text-danger">⚠ {stats.errorsLast7d} erreurs techniques cette semaine — consultez les journaux.</p>
       )}
+    </div>
+  );
+}
+
+/** Graphique en barres (CSS pur) : importations et écoutes par jour. */
+function DailyChart({ title, uploads, plays }: { title: string; uploads: { day: string; count: number }[]; plays: { day: string; count: number }[] }) {
+  const max = Math.max(1, ...uploads.map((d) => d.count), ...plays.map((d) => d.count));
+  const [show, setShow] = useState<'uploads' | 'plays'>('plays');
+  const series = show === 'plays' ? plays : uploads;
+  const label = show === 'plays' ? 'Écoutes' : 'Importations';
+  return (
+    <div className="card p-4">
+      <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
+        <h3 className="font-display font-semibold text-sm">{title}</h3>
+        <div className="flex rounded-full border border-line overflow-hidden text-xs">
+          <button className={`px-3 py-1 ${show === 'plays' ? 'bg-raised' : 'text-muted'}`} onClick={() => setShow('plays')}>Écoutes</button>
+          <button className={`px-3 py-1 ${show === 'uploads' ? 'bg-raised' : 'text-muted'}`} onClick={() => setShow('uploads')}>Importations</button>
+        </div>
+      </div>
+      <div className="flex items-end gap-1 h-32">
+        {series.map((d) => (
+          <div key={d.day} className="flex-1 flex flex-col items-center gap-1 group" title={`${d.day} : ${d.count}`}>
+            <span className="text-[10px] text-muted opacity-0 group-hover:opacity-100 transition-opacity">{d.count}</span>
+            <div
+              className="w-full rounded-t-md transition-all"
+              style={{
+                height: `${Math.max(3, (d.count / max) * 100)}%`,
+                background: show === 'plays'
+                  ? 'linear-gradient(180deg, var(--accent), var(--accent-2))'
+                  : 'color-mix(in srgb, var(--accent) 45%, transparent)',
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-between text-[10px] text-muted mt-2">
+        <span>{series[0]?.day.slice(5)}</span>
+        <span>{label} — max {max}/jour</span>
+        <span>{series[series.length - 1]?.day.slice(5)}</span>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,38 @@
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+import { ToastContainer } from '@/components/ui';
+
+export const metadata: Metadata = {
+  title: { default: 'SONORA — Votre musique, votre communauté', template: '%s · SONORA' },
+  description:
+    "SONORA : plateforme musicale personnelle et communautaire. Importez vos fichiers audio, écoutez, créez des playlists et partagez vos découvertes.",
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0a0a0f',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+};
+
+const themeInit = `try{var t=localStorage.getItem('sonora-theme')||'dark';document.documentElement.classList.toggle('dark',t==='dark');}catch(e){document.documentElement.classList.add('dark')}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen">
+        {children}
+        <ToastContainer />
+      </body>
+    </html>
+  );
+}

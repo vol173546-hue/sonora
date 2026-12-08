@@ -26,12 +26,10 @@ export function middleware(req: NextRequest) {
     url.searchParams.set('next', pathname);
     return NextResponse.redirect(url);
   }
-  if (hasCookie && (pathname === '/login' || pathname === '/register')) {
-    const url = req.nextUrl.clone();
-    url.pathname = '/home';
-    url.search = '';
-    return NextResponse.redirect(url);
-  }
+  // Pas de redirection /login -> /home ici : le middleware ne peut pas
+  // vérifier la VALIDITÉ de la session (seulement la présence du cookie),
+  // et un cookie périmé créait une boucle infinie /home <-> /login.
+  // La redirection après connexion réussie est gérée par la page de login.
   return NextResponse.next();
 }
 
